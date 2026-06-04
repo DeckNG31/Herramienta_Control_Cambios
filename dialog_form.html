@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nuevo Registro</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-primary   : #0f1117;
+      --bg-secondary : #1a1d2e;
+      --bg-card      : #1e2235;
+      --bg-hover     : #252840;
+      --accent       : #5b6af5;
+      --accent-light : #7b8af7;
+      --accent-glow  : rgba(91,106,245,0.25);
+      --success      : #22c55e;
+      --warning      : #f59e0b;
+      --danger       : #ef4444;
+      --text-primary : #e2e8f0;
+      --text-secondary: #94a3b8;
+      --text-muted   : #64748b;
+      --border       : rgba(255,255,255,0.08);
+      --border-accent: rgba(91,106,245,0.4);
+      --radius-sm    : 6px;
+      --radius-md    : 10px;
+      --font         : 'Inter', system-ui, sans-serif;
+      --transition   : 0.2s ease;
+    }
+
+    html, body {
+      font-family: var(--font);
+      font-size: 13px;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+    }
+
+    /* ── DIALOG HEADER ─────────────────────────────────────────────── */
+    .dialog-header {
+      background: linear-gradient(135deg, var(--bg-secondary) 0%, #1e2550 100%);
+      border-bottom: 1px solid var(--border-accent);
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dialog-icon {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, var(--accent), #8b5cf6);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+    }
+
+    .dialog-title { font-size: 15px; font-weight: 700; }
+    .dialog-subtitle { font-size: 11px; color: var(--text-muted); }
+
+    /* ── FORM ──────────────────────────────────────────────────────── */
+    .form-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      max-height: calc(100vh - 140px);
+    }
+
+    .form-section {
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .form-grid-2 {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .form-label .required {
+      color: var(--danger);
+      margin-left: 2px;
+    }
+
+    .form-control {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      color: var(--text-primary);
+      font-size: 12px;
+      font-family: var(--font);
+      outline: none;
+      transition: var(--transition);
+      width: 100%;
+    }
+
+    .form-control:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .form-control.error {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(239,68,68,0.2);
+    }
+
+    .form-control::placeholder { color: var(--text-muted); }
+    option { background: var(--bg-card); }
+
+    textarea.form-control {
+      resize: vertical;
+      min-height: 72px;
+      line-height: 1.5;
+    }
+
+    .field-error {
+      font-size: 10px;
+      color: var(--danger);
+      display: none;
+    }
+
+    .field-error.visible { display: block; }
+
+    /* ── PC INFO PREVIEW ───────────────────────────────────────────── */
+    .pc-preview {
+      background: var(--bg-hover);
+      border: 1px solid var(--border-accent);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      margin-top: 8px;
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+    .pc-preview.visible { display: block; }
+    .pc-preview-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .pc-preview-label { font-size: 10px; color: var(--text-muted); }
+    .pc-preview-value { font-size: 11px; color: var(--text-secondary); font-weight: 500; }
+
+    /* ── PRIORIDAD SELECTOR ────────────────────────────────────────── */
+    .priority-selector {
+      display: flex;
+      gap: 8px;
+    }
+
+    .priority-btn {
+      flex: 1;
+      padding: 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      cursor: pointer;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: var(--font);
+      color: var(--text-muted);
+      transition: var(--transition);
+    }
+    .priority-btn:hover { border-color: var(--border-accent); color: var(--text-primary); }
+    .priority-btn.selected-alta   { background: rgba(239,68,68,0.15); border-color: #ef4444; color: #f87171; }
+    .priority-btn.selected-media  { background: rgba(245,158,11,0.15); border-color: #f59e0b; color: #fbbf24; }
+    .priority-btn.selected-baja   { background: rgba(34,197,94,0.15); border-color: #22c55e; color: #4ade80; }
+
+    /* ── FOOTER ACTIONS ────────────────────────────────────────────── */
+    .dialog-footer {
+      position: sticky;
+      bottom: 0;
+      background: var(--bg-secondary);
+      border-top: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 9px 18px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: var(--font);
+      cursor: pointer;
+      transition: var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn-primary   { background: var(--accent); color: #fff; }
+    .btn-secondary { background: var(--bg-hover); color: var(--text-secondary); border: 1px solid var(--border); }
+    .btn-success   { background: var(--success); color: #fff; }
+
+    /* ── TOAST ─────────────────────────────────────────────────────── */
+    .toast-container {
+      position: fixed;
+      bottom: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10000;
+    }
+    .toast {
+      background: var(--bg-card);
+      border-radius: var(--radius-md);
+      padding: 10px 16px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      animation: slideUp 0.3s ease, fadeOut 0.3s ease 2.7s forwards;
+    }
+    .toast-success { border-color: var(--success); color: #4ade80; }
+    .toast-error   { border-color: var(--danger);  color: #f87171; }
+
+    /* ── SPINNER ───────────────────────────────────────────────────── */
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateX(-50%) translateY(8px); }
+      to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+    }
+    @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+    @keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
+
+    /* ── SCROLLBAR ─────────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 10px; }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="dialog-header">
+  <div class="dialog-icon" id="dialogIcon">📝</div>
+  <div>
+    <div class="dialog-title" id="dialogTitle">Nuevo Registro de Cambio</div>
+    <div class="dialog-subtitle" id="dialogSubtitle">Complete los campos requeridos</div>
+  </div>
+</header>
+
+<!-- FORM -->
+<form id="mainForm" class="form-body" onsubmit="return false;">
+  <input type="hidden" id="editId" value="">
+
+  <!-- ── SECCIÓN: PC ── -->
+  <div class="form-section">
+    <div class="section-title">🖥️ Equipo</div>
+    <div class="form-grid">
+
+      <div class="form-group">
+        <label class="form-label">PC / Equipo <span class="required">*</span></label>
+        <select id="pcId" class="form-control" onchange="onPCChange()" required>
+          <option value="">— Seleccionar equipo —</option>
+        </select>
+        <span class="field-error" id="err-pc">Selecciona un equipo</span>
+      </div>
+
+      <div class="pc-preview" id="pcPreview">
+        <div class="pc-preview-row">
+          <span class="pc-preview-label">Usuario:</span>
+          <span class="pc-preview-value" id="preview-usuario">—</span>
+        </div>
+        <div class="pc-preview-row">
+          <span class="pc-preview-label">Área:</span>
+          <span class="pc-preview-value" id="preview-area">—</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── SECCIÓN: EVENTO ── -->
+  <div class="form-section">
+    <div class="section-title">📋 Tipo de Evento</div>
+    <div class="form-grid form-grid-2">
+
+      <div class="form-group">
+        <label class="form-label">Fecha del Evento <span class="required">*</span></label>
+        <input type="date" id="fechaEvento" class="form-control" required>
+        <span class="field-error" id="err-fecha">Ingresa la fecha</span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Tipo de Cambio <span class="required">*</span></label>
+        <select id="tipoCambio" class="form-control" onchange="onTipoChange()" required>
+          <option value="">— Seleccionar —</option>
+          <option value="Hardware">🖥️ Hardware</option>
+          <option value="Software">💿 Software</option>
+          <option value="Mantenimiento">🧹 Mantenimiento</option>
+          <option value="Incidencia">🚨 Incidencia</option>
+          <option value="Otro">📝 Otro</option>
+        </select>
+        <span class="field-error" id="err-tipo">Selecciona el tipo</span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Subtipo</label>
+        <select id="subtipo" class="form-control">
+          <option value="">— Seleccionar —</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Estado <span class="required">*</span></label>
+        <select id="estado" class="form-control" required>
+          <option value="Pendiente">🟡 Pendiente</option>
+          <option value="En Progreso">🔵 En Progreso</option>
+          <option value="Completado">🟢 Completado</option>
+          <option value="Anulado">⚫ Anulado</option>
+        </select>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── SECCIÓN: DESCRIPCIÓN ── -->
+  <div class="form-section">
+    <div class="section-title">📝 Descripción</div>
+    <div class="form-grid">
+
+      <div class="form-group">
+        <label class="form-label">Descripción detallada <span class="required">*</span></label>
+        <textarea id="descripcion" class="form-control" rows="3"
+                  placeholder="Describe el cambio, actualización o incidencia realizada..."
+                  required></textarea>
+        <span class="field-error" id="err-desc">La descripción es obligatoria</span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Notas adicionales</label>
+        <textarea id="notas" class="form-control" rows="2"
+                  placeholder="Observaciones, próximos pasos, materiales utilizados..."></textarea>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── SECCIÓN: RESPONSABLE Y PRIORIDAD ── -->
+  <div class="form-section">
+    <div class="section-title">👤 Responsable y Prioridad</div>
+    <div class="form-grid">
+
+      <div class="form-group">
+        <label class="form-label">Responsable / Técnico <span class="required">*</span></label>
+        <input type="text" id="responsable" class="form-control"
+               placeholder="Nombre del técnico responsable" required>
+        <span class="field-error" id="err-resp">El responsable es obligatorio</span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Prioridad</label>
+        <div class="priority-selector">
+          <button type="button" class="priority-btn" id="prio-alta"
+                  onclick="selectPrioridad('Alta')">🔴 Alta</button>
+          <button type="button" class="priority-btn selected-media" id="prio-media"
+                  onclick="selectPrioridad('Media')">🟡 Media</button>
+          <button type="button" class="priority-btn" id="prio-baja"
+                  onclick="selectPrioridad('Baja')">🟢 Baja</button>
+        </div>
+        <input type="hidden" id="prioridad" value="Media">
+      </div>
+
+    </div>
+  </div>
+
+</form>
+
+<!-- FOOTER -->
+<div class="dialog-footer">
+  <button class="btn btn-secondary" onclick="google.script.host.close()">Cancelar</button>
+  <button class="btn btn-primary" id="btnGuardar" onclick="guardarRegistro()">
+    💾 Guardar Registro
+  </button>
+</div>
+
+<!-- TOAST -->
+<div class="toast-container" id="toastContainer"></div>
+
+
+<script>
+// ── Estado del diálogo ───────────────────────────────────────────────────────
+const dialogState = {
+  mode    : 'nuevo',   // 'nuevo' | 'edicion'
+  editId  : '',
+  pcList  : [],
+  subtipos: {
+    Hardware     : ['RAM','Disco','CPU','GPU','Fuente','Teclado','Monitor','Red','Otro'],
+    Software     : ['Windows','Antivirus','Office','Drivers','Aplicación','Otro'],
+    Mantenimiento: ['Limpieza','Diagnóstico','Backup','Configuración','Otro'],
+    Incidencia   : ['Error','Falla','Lentitud','Pérdida de datos','Otro'],
+    Otro         : ['General'],
+  },
+};
+
+// ── Inicialización ───────────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  // Leer modo desde template server-side
+  const editId = '<?= editId ?>';
+  const mode   = '<?= mode ?>';
+  const pcId   = '<?= pcId ?>';
+
+  dialogState.mode   = mode;
+  dialogState.editId = editId;
+
+  // Fecha de hoy por defecto
+  document.getElementById('fechaEvento').value = todayISO();
+
+  // Cargar PCs
+  loadPCList(pcId, () => {
+    if (mode === 'edicion' && editId) {
+      loadEditData(editId);
+    }
+  });
+
+  if (mode === 'edicion') {
+    document.getElementById('dialogTitle').textContent    = 'Editar Registro';
+    document.getElementById('dialogSubtitle').textContent = `ID: ${editId}`;
+    document.getElementById('dialogIcon').textContent     = '✏️';
+    document.getElementById('btnGuardar').textContent     = '💾 Actualizar Registro';
+  }
+});
+
+function loadPCList(preselectedId, callback) {
+  google.script.run
+    .withSuccessHandler(res => {
+      if (!res.success) {
+        showToast('No se pudo cargar la lista de PCs: ' + res.message, 'error');
+        if (callback) callback();
+        return;
+      }
+
+      // ctrl_getPCsDropdown() devuelve directamente el array:
+      // res.data = [{pcId, label, usuario, area}, ...]
+      const pcs = Array.isArray(res.data) ? res.data : [];
+      dialogState.pcList = pcs;
+
+      const sel = document.getElementById('pcId');
+
+      if (pcs.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = '⚠️ Sin equipos — registra un PC primero';
+        opt.disabled = true;
+        sel.appendChild(opt);
+        showToast('No hay PCs en el catálogo. Usa el menú: Nuevo Registro → Registrar Nuevo PC.', 'error');
+        if (callback) callback();
+        return;
+      }
+
+      pcs.forEach(pc => {
+        const opt = document.createElement('option');
+        opt.value           = pc.pcId   || '';
+        opt.textContent     = pc.label  || pc.pcId;
+        opt.dataset.usuario = pc.usuario || '';
+        opt.dataset.area    = pc.area    || '';
+        sel.appendChild(opt);
+      });
+
+      if (preselectedId) {
+        sel.value = preselectedId;
+        onPCChange();
+      }
+      if (callback) callback();
+    })
+    .withFailureHandler(err => {
+      showToast('Error al cargar equipos. Verifica que el sistema esté inicializado.', 'error');
+      console.error('[loadPCList] Error:', err);
+      if (callback) callback();
+    })
+    .ctrl_getPCsDropdown();   // ← llamada directa y dedicada
+}
+
+
+function loadEditData(id) {
+  google.script.run
+    .withSuccessHandler(res => {
+      if (!res.success) { showToast(res.message, 'error'); return; }
+      populateForm(res.data);
+    })
+    .ctrl_getRegistro(id);
+}
+
+function populateForm(record) {
+  document.getElementById('pcId').value        = record.pcId || '';
+  document.getElementById('tipoCambio').value  = record.tipoCambio || '';
+  document.getElementById('estado').value      = record.estado || 'Pendiente';
+  document.getElementById('descripcion').value = record.descripcion || '';
+  document.getElementById('notas').value       = record.notas || '';
+  document.getElementById('responsable').value = record.responsable || '';
+
+  if (record.fechaEvento) {
+    document.getElementById('fechaEvento').value = toInputDate(record.fechaEvento);
+  }
+
+  selectPrioridad(record.prioridad || 'Media');
+  onPCChange();
+  onTipoChange(() => {
+    document.getElementById('subtipo').value = record.subtipo || '';
+  });
+}
+
+// ── Eventos de UI ────────────────────────────────────────────────────────────
+function onPCChange() {
+  const sel     = document.getElementById('pcId');
+  const opt     = sel.options[sel.selectedIndex];
+  const preview = document.getElementById('pcPreview');
+
+  if (sel.value && opt.dataset.usuario !== undefined) {
+    document.getElementById('preview-usuario').textContent = opt.dataset.usuario || '—';
+    document.getElementById('preview-area').textContent    = opt.dataset.area    || '—';
+    preview.classList.add('visible');
+  } else {
+    preview.classList.remove('visible');
+  }
+}
+
+function onTipoChange(callback) {
+  const tipo   = document.getElementById('tipoCambio').value;
+  const sel    = document.getElementById('subtipo');
+  const opts   = dialogState.subtipos[tipo] || [];
+  sel.innerHTML = '<option value="">— Seleccionar —</option>';
+  opts.forEach(s => {
+    const o = document.createElement('option');
+    o.value = s; o.textContent = s;
+    sel.appendChild(o);
+  });
+  if (callback) callback();
+}
+
+function selectPrioridad(val) {
+  ['Alta','Media','Baja'].forEach(p => {
+    const btn = document.getElementById(`prio-${p.toLowerCase()}`);
+    btn.className = `priority-btn${val === p ? ` selected-${p.toLowerCase()}` : ''}`;
+  });
+  document.getElementById('prioridad').value = val;
+}
+
+// ── Guardar ──────────────────────────────────────────────────────────────────
+function guardarRegistro() {
+  if (!validateForm()) return;
+
+  const btn = document.getElementById('btnGuardar');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Guardando...';
+
+  const formData = {
+    pcId       : document.getElementById('pcId').value,
+    fechaEvento: document.getElementById('fechaEvento').value,
+    tipoCambio : document.getElementById('tipoCambio').value,
+    subtipo    : document.getElementById('subtipo').value,
+    estado     : document.getElementById('estado').value,
+    descripcion: document.getElementById('descripcion').value,
+    notas      : document.getElementById('notas').value,
+    responsable: document.getElementById('responsable').value,
+    prioridad  : document.getElementById('prioridad').value,
+  };
+
+  const isEdit = dialogState.mode === 'edicion' && dialogState.editId;
+
+  const handler = res => {
+    btn.disabled = false;
+    btn.innerHTML = isEdit ? '💾 Actualizar Registro' : '💾 Guardar Registro';
+
+    if (res.success) {
+      showToast(res.message, 'success');
+      setTimeout(() => {
+        try { google.script.host.close(); } catch(e) {}
+      }, 1200);
+    } else {
+      showToast(res.message, 'error');
+    }
+  };
+
+  const failHandler = err => {
+    btn.disabled = false;
+    btn.innerHTML = isEdit ? '💾 Actualizar Registro' : '💾 Guardar Registro';
+    showToast('Error inesperado. Intenta nuevamente.', 'error');
+  };
+
+  if (isEdit) {
+    google.script.run
+      .withSuccessHandler(handler)
+      .withFailureHandler(failHandler)
+      .ctrl_editarRegistro(dialogState.editId, formData);
+  } else {
+    google.script.run
+      .withSuccessHandler(handler)
+      .withFailureHandler(failHandler)
+      .ctrl_registrarCambio(formData);
+  }
+}
+
+// ── Validación ───────────────────────────────────────────────────────────────
+function validateForm() {
+  let valid = true;
+  const rules = [
+    { id: 'pcId',        errId: 'err-pc',    msg: 'Selecciona un equipo'        },
+    { id: 'fechaEvento', errId: 'err-fecha',  msg: 'Ingresa la fecha del evento' },
+    { id: 'tipoCambio',  errId: 'err-tipo',   msg: 'Selecciona el tipo de cambio'},
+    { id: 'descripcion', errId: 'err-desc',   msg: 'La descripción es obligatoria'},
+    { id: 'responsable', errId: 'err-resp',   msg: 'El responsable es obligatorio'},
+  ];
+
+  rules.forEach(r => {
+    const el  = document.getElementById(r.id);
+    const err = document.getElementById(r.errId);
+    if (!el.value.trim()) {
+      el.classList.add('error');
+      err.classList.add('visible');
+      valid = false;
+    } else {
+      el.classList.remove('error');
+      err.classList.remove('visible');
+    }
+  });
+
+  return valid;
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+function showToast(message, type = 'info') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  toast.textContent = message;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 3200);
+}
+
+function todayISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function toInputDate(val) {
+  if (!val) return '';
+  try {
+    const d = new Date(val);
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  } catch(e) { return ''; }
+}
+</script>
+
+</body>
+</html>

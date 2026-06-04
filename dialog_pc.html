@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registrar PC</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg-primary   : #0f1117;
+      --bg-secondary : #1a1d2e;
+      --bg-card      : #1e2235;
+      --bg-hover     : #252840;
+      --accent       : #5b6af5;
+      --accent-glow  : rgba(91,106,245,0.25);
+      --success      : #22c55e;
+      --danger       : #ef4444;
+      --text-primary : #e2e8f0;
+      --text-secondary: #94a3b8;
+      --text-muted   : #64748b;
+      --border       : rgba(255,255,255,0.08);
+      --border-accent: rgba(91,106,245,0.4);
+      --radius-sm    : 6px;
+      --radius-md    : 10px;
+      --font         : 'Inter', system-ui, sans-serif;
+      --transition   : 0.2s ease;
+    }
+    html, body { font-family: var(--font); font-size: 13px; background: var(--bg-primary); color: var(--text-primary); min-height: 100vh; }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 10px; }
+
+    .dialog-header {
+      background: linear-gradient(135deg, var(--bg-secondary) 0%, #1e2550 100%);
+      border-bottom: 1px solid var(--border-accent);
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .dialog-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-radius: var(--radius-md);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px;
+    }
+    .dialog-title { font-size: 15px; font-weight: 700; }
+    .dialog-subtitle { font-size: 11px; color: var(--text-muted); }
+
+    .form-body { padding: 16px 20px; overflow-y: auto; max-height: calc(100vh - 130px); }
+    .form-section { margin-bottom: 16px; }
+    .section-title {
+      font-size: 10px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.8px; color: var(--text-muted);
+      margin-bottom: 10px; padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .form-grid { display: grid; gap: 10px; }
+    .form-grid-2 { grid-template-columns: 1fr 1fr; }
+    .form-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-label { font-size: 11px; font-weight: 500; color: var(--text-secondary); }
+    .required { color: var(--danger); margin-left: 2px; }
+    .form-control {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 8px 10px;
+      color: var(--text-primary); font-size: 12px; font-family: var(--font);
+      outline: none; transition: var(--transition); width: 100%;
+    }
+    .form-control:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+    .form-control::placeholder { color: var(--text-muted); }
+    .form-control.error { border-color: var(--danger); }
+    option { background: var(--bg-card); }
+
+    .dialog-footer {
+      position: sticky; bottom: 0;
+      background: var(--bg-secondary); border-top: 1px solid var(--border);
+      padding: 12px 20px; display: flex; gap: 8px; justify-content: flex-end;
+    }
+    .btn {
+      border: none; border-radius: var(--radius-sm); padding: 9px 18px;
+      font-size: 12px; font-weight: 600; font-family: var(--font);
+      cursor: pointer; transition: var(--transition); display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn-primary   { background: #10b981; color: #fff; }
+    .btn-secondary { background: var(--bg-hover); color: var(--text-secondary); border: 1px solid var(--border); }
+
+    .toast-container { position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%); z-index: 10000; }
+    .toast {
+      background: var(--bg-card); border-radius: var(--radius-md);
+      padding: 10px 16px; font-size: 12px; border: 1px solid var(--border);
+      animation: slideUp 0.3s ease, fadeOut 0.3s ease 2.7s forwards;
+    }
+    .toast-success { border-color: var(--success); color: #4ade80; }
+    .toast-error   { border-color: var(--danger);  color: #f87171; }
+    .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes slideUp { from { opacity: 0; transform: translateX(-50%) translateY(8px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+    @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+  </style>
+</head>
+<body>
+
+<header class="dialog-header">
+  <div class="dialog-icon">🖥️</div>
+  <div>
+    <div class="dialog-title">Registrar Nuevo PC</div>
+    <div class="dialog-subtitle">Complete la información del equipo</div>
+  </div>
+</header>
+
+<form id="pcForm" class="form-body" onsubmit="return false;">
+
+  <!-- Identificación -->
+  <div class="form-section">
+    <div class="section-title">🔍 Identificación</div>
+    <div class="form-grid form-grid-2">
+      <div class="form-group">
+        <label class="form-label">Nombre del Equipo <span class="required">*</span></label>
+        <input type="text" id="nombreEquipo" class="form-control"
+               placeholder="Ej: DESKTOP-ADMIN01" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tipo</label>
+        <select id="tipo" class="form-control">
+          <option value="Desktop">Desktop</option>
+          <option value="Laptop">Laptop</option>
+          <option value="Servidor">Servidor</option>
+          <option value="Workstation">Workstation</option>
+          <option value="Otro">Otro</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Número de Serie</label>
+        <input type="text" id="serial" class="form-control" placeholder="SN-XXXXXXX">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Dirección IP</label>
+        <input type="text" id="ip" class="form-control" placeholder="192.168.1.XX">
+      </div>
+    </div>
+  </div>
+
+  <!-- Hardware -->
+  <div class="form-section">
+    <div class="section-title">🔧 Hardware</div>
+    <div class="form-grid form-grid-3">
+      <div class="form-group">
+        <label class="form-label">Marca</label>
+        <input type="text" id="marca" class="form-control" placeholder="HP, Dell, Lenovo...">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Modelo</label>
+        <input type="text" id="modelo" class="form-control" placeholder="ProBook 450...">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Sistema Operativo</label>
+        <input type="text" id="so" class="form-control" placeholder="Windows 11 Pro">
+      </div>
+    </div>
+  </div>
+
+  <!-- Asignación -->
+  <div class="form-section">
+    <div class="section-title">👤 Asignación</div>
+    <div class="form-grid form-grid-2">
+      <div class="form-group">
+        <label class="form-label">Usuario Asignado</label>
+        <input type="text" id="usuarioAsignado" class="form-control" placeholder="Nombre del usuario">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Área / Departamento</label>
+        <input type="text" id="area" class="form-control" placeholder="IT, Ventas, RRHH...">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Estado del Equipo</label>
+        <select id="estado" class="form-control">
+          <option value="Activo">✅ Activo</option>
+          <option value="Mantenimiento">🔧 Mantenimiento</option>
+          <option value="Baja">❌ Baja</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Fecha de Alta</label>
+        <input type="date" id="fechaAlta" class="form-control">
+      </div>
+    </div>
+  </div>
+
+  <!-- Notas -->
+  <div class="form-section">
+    <div class="section-title">📝 Notas</div>
+    <div class="form-group">
+      <textarea id="notas" class="form-control" rows="3"
+                placeholder="Información adicional del equipo..."></textarea>
+    </div>
+  </div>
+
+</form>
+
+<div class="dialog-footer">
+  <button class="btn btn-secondary" onclick="google.script.host.close()">Cancelar</button>
+  <button class="btn btn-primary" id="btnGuardar" onclick="guardarPC()">
+    💾 Registrar PC
+  </button>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+window.addEventListener('load', () => {
+  const today = new Date();
+  document.getElementById('fechaAlta').value =
+    `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+});
+
+function guardarPC() {
+  const nombre = document.getElementById('nombreEquipo').value.trim();
+  if (!nombre) {
+    document.getElementById('nombreEquipo').classList.add('error');
+    showToast('El nombre del equipo es obligatorio', 'error');
+    return;
+  }
+  document.getElementById('nombreEquipo').classList.remove('error');
+
+  const btn = document.getElementById('btnGuardar');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Guardando...';
+
+  const formData = {
+    nombreEquipo   : document.getElementById('nombreEquipo').value.trim(),
+    tipo           : document.getElementById('tipo').value,
+    serial         : document.getElementById('serial').value.trim(),
+    ip             : document.getElementById('ip').value.trim(),
+    marca          : document.getElementById('marca').value.trim(),
+    modelo         : document.getElementById('modelo').value.trim(),
+    so             : document.getElementById('so').value.trim(),
+    usuarioAsignado: document.getElementById('usuarioAsignado').value.trim(),
+    area           : document.getElementById('area').value.trim(),
+    estado         : document.getElementById('estado').value,
+    fechaAlta      : document.getElementById('fechaAlta').value,
+    notas          : document.getElementById('notas').value.trim(),
+  };
+
+  google.script.run
+    .withSuccessHandler(res => {
+      btn.disabled = false;
+      btn.innerHTML = '💾 Registrar PC';
+      if (res.success) {
+        showToast(`PC registrado: ${formData.nombreEquipo}`, 'success');
+        setTimeout(() => { try { google.script.host.close(); } catch(e) {} }, 1500);
+      } else {
+        showToast(res.message, 'error');
+      }
+    })
+    .withFailureHandler(() => {
+      btn.disabled = false;
+      btn.innerHTML = '💾 Registrar PC';
+      showToast('Error inesperado', 'error');
+    })
+    .ctrl_registrarPC(formData);
+}
+
+function showToast(message, type = 'info') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  toast.textContent = message;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 3200);
+}
+</script>
+
+</body>
+</html>

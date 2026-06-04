@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Estadísticas</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg-primary   : #0f1117;
+      --bg-secondary : #1a1d2e;
+      --bg-card      : #1e2235;
+      --accent       : #5b6af5;
+      --accent-glow  : rgba(91,106,245,0.2);
+      --success      : #22c55e;
+      --warning      : #f59e0b;
+      --danger       : #ef4444;
+      --info         : #3b82f6;
+      --text-primary : #e2e8f0;
+      --text-secondary: #94a3b8;
+      --text-muted   : #64748b;
+      --border       : rgba(255,255,255,0.08);
+      --radius-md    : 10px;
+      --font         : 'Inter', sans-serif;
+    }
+    html, body { font-family: var(--font); font-size: 13px; background: var(--bg-primary); color: var(--text-primary); min-height: 100vh; }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 10px; }
+
+    .header {
+      background: linear-gradient(135deg, var(--bg-secondary) 0%, #1e2550 100%);
+      border-bottom: 1px solid rgba(91,106,245,0.4);
+      padding: 16px 20px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .header-icon { font-size: 24px; }
+    .header-title { font-size: 15px; font-weight: 700; }
+    .header-subtitle { font-size: 11px; color: var(--text-muted); }
+
+    .body { padding: 16px 20px; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 12px;
+      text-align: center;
+      transition: 0.2s ease;
+    }
+    .kpi-card:hover { border-color: rgba(91,106,245,0.4); transform: translateY(-2px); }
+
+    .kpi-value { font-size: 28px; font-weight: 700; color: var(--accent); line-height: 1; }
+    .kpi-label { font-size: 10px; color: var(--text-muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .kpi-card.kpi-pend  .kpi-value { color: #fbbf24; }
+    .kpi-card.kpi-comp  .kpi-value { color: #4ade80; }
+    .kpi-card.kpi-alta  .kpi-value { color: #f87171; }
+    .kpi-card.kpi-pcs   .kpi-value { color: #60a5fa; }
+
+    .section-title {
+      font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.8px;
+      color: var(--text-muted); margin-bottom: 10px;
+      padding-bottom: 6px; border-bottom: 1px solid var(--border);
+    }
+
+    .bar-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+
+    .bar-item { display: flex; align-items: center; gap: 10px; }
+    .bar-label { font-size: 11px; color: var(--text-secondary); width: 100px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-track { flex: 1; height: 8px; background: var(--bg-secondary); border-radius: 10px; overflow: hidden; }
+    .bar-fill  { height: 100%; border-radius: 10px; transition: width 0.8s ease; background: linear-gradient(90deg, var(--accent), #8b5cf6); }
+    .bar-count { font-size: 11px; color: var(--text-muted); width: 28px; text-align: right; }
+
+    .footer {
+      position: sticky; bottom: 0;
+      background: var(--bg-secondary); border-top: 1px solid var(--border);
+      padding: 12px 20px; display: flex; justify-content: flex-end;
+    }
+    .btn {
+      border: none; border-radius: 6px; padding: 8px 18px;
+      font-size: 12px; font-weight: 600; font-family: var(--font);
+      cursor: pointer; background: var(--accent); color: #fff;
+    }
+    .btn:hover { opacity: 0.9; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon">📊</div>
+  <div>
+    <div class="header-title">Estadísticas del Sistema</div>
+    <div class="header-subtitle" id="subtitle">Cargando...</div>
+  </div>
+</div>
+
+<div class="body">
+
+  <div class="stats-grid">
+    <div class="kpi-card">
+      <div class="kpi-value" id="kpi-total">—</div>
+      <div class="kpi-label">Total Registros</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-value" id="kpi-mes">—</div>
+      <div class="kpi-label">Este Mes</div>
+    </div>
+    <div class="kpi-card kpi-pcs">
+      <div class="kpi-value" id="kpi-pcs">—</div>
+      <div class="kpi-label">PCs Activos</div>
+    </div>
+    <div class="kpi-card kpi-pend">
+      <div class="kpi-value" id="kpi-pend">—</div>
+      <div class="kpi-label">Pendientes</div>
+    </div>
+    <div class="kpi-card kpi-comp">
+      <div class="kpi-value" id="kpi-comp">—</div>
+      <div class="kpi-label">Completados</div>
+    </div>
+    <div class="kpi-card kpi-alta">
+      <div class="kpi-value" id="kpi-alta">—</div>
+      <div class="kpi-label">Alta Prioridad</div>
+    </div>
+  </div>
+
+  <div class="section-title">📋 Por Tipo de Cambio</div>
+  <div class="bar-list" id="barTipo"></div>
+
+  <div class="section-title">🔵 Por Estado</div>
+  <div class="bar-list" id="barEstado"></div>
+
+</div>
+
+<div class="footer">
+  <button class="btn" onclick="google.script.host.close()">Cerrar</button>
+</div>
+
+<script>
+// Estadísticas inyectadas desde el servidor
+const stats = JSON.parse('<?= stats ?>');
+
+window.addEventListener('load', () => {
+  const now = new Date();
+  document.getElementById('subtitle').textContent =
+    `${now.toLocaleDateString('es', { month: 'long', year: 'numeric' })}`;
+
+  // KPIs
+  document.getElementById('kpi-total').textContent = stats.total   || 0;
+  document.getElementById('kpi-mes').textContent   = stats.esteMes || 0;
+  document.getElementById('kpi-pcs').textContent   = stats.totalPCs || 0;
+  document.getElementById('kpi-pend').textContent  = stats.pendientes || 0;
+  document.getElementById('kpi-comp').textContent  = stats.completados || 0;
+  document.getElementById('kpi-alta').textContent  = stats.altaPrioridad || 0;
+
+  // Barras por tipo
+  renderBars('barTipo', stats.porTipo || {});
+
+  // Barras por estado
+  renderBars('barEstado', stats.porEstado || {});
+});
+
+function renderBars(containerId, dataObj) {
+  const container = document.getElementById(containerId);
+  const entries   = Object.entries(dataObj).sort((a, b) => b[1] - a[1]);
+  const max       = entries.length ? entries[0][1] : 1;
+
+  container.innerHTML = entries.map(([label, count]) => `
+    <div class="bar-item">
+      <div class="bar-label" title="${label}">${label}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: ${Math.round((count / max) * 100)}%"></div>
+      </div>
+      <div class="bar-count">${count}</div>
+    </div>
+  `).join('') || '<p style="color:var(--text-muted);font-size:12px;">Sin datos</p>';
+}
+</script>
+
+</body>
+</html>
