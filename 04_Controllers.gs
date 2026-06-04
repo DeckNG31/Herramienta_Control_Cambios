@@ -23,9 +23,22 @@
  * @param {string} [message]
  * @returns {Object}
  */
+/**
+ * Construye una respuesta de éxito estándar.
+ * @param {*} data
+ * @param {string} [message]
+ * @returns {Object}
+ */
 function _ok(data, message = 'OK') {
-  return { success: true, data, message };
+  let safeData = null;
+  if (data !== undefined && data !== null) {
+    // Convierte todo Date a String ISO y elimina funciones/objetos no serializables.
+    // Esto previene fallos silenciosos de google.script.run
+    safeData = JSON.parse(JSON.stringify(data));
+  }
+  return { success: true, data: safeData, message };
 }
+
 
 /**
  * Construye una respuesta de error estándar.
@@ -186,34 +199,52 @@ function ctrl_listarPCs() {
  * Llamado desde: webapp.html (vista Equipos)
  * @returns {Object} { success, data: Array<PCObject> }
  */
+/**
+ * Lista todos los PCs como objetos planos y serializables para la Web App.
+ * Mapea las filas crudas de Sheets a objetos con propiedades nombradas,
+ * evitando problemas de serialización de Date objects via google.script.run.
+ * Llamado desde: webapp.html (vista Equipos)
+ * @returns {Object} { success, data: Array<PCObject> }
+ */
 function ctrl_listarPCsCompleto() {
   return _safe(() => {
     const cfg = Config.getInstance();
     const c   = cfg.cols.pcs;
     const rows = PCRepository.getAll();  // filas crudas (arrays)
 
-    const pcs = rows.map(r => ({
-      pcId           : String(r[c.PC_ID]            || ''),
-      nombreEquipo   : String(r[c.NOMBRE_EQUIPO]    || ''),
-      tipo           : String(r[c.TIPO]             || ''),
-      marca          : String(r[c.MARCA]            || ''),
-      modelo         : String(r[c.MODELO]           || ''),
-      serial         : String(r[c.SERIAL]           || ''),
-      ip             : String(r[c.IP]               || ''),
-      so             : String(r[c.SO]               || ''),
-      usuarioAsignado: String(r[c.USUARIO_ASIGNADO] || ''),
-      area           : String(r[c.AREA]             || ''),
-      estado         : String(r[c.ESTADO]           || 'Activo'),
-      fechaAlta      : r[c.FECHA_ALTA]
-                       ? Utilities.formatDate(new Date(r[c.FECHA_ALTA]), Session.getScriptTimeZone(), 'dd/MM/yyyy')
-                       : '',
-      notas          : String(r[c.NOTAS]            || ''),
-    }));
+    const pcs = rows.map(r => {
+      let fAlta = '';
+      try {
+        if (r[c.FECHA_ALTA]) {
+          const d = new Date(r[c.FECHA_ALTA]);
+          if (!isNaN(d.getTime())) {
+            fAlta = Utilities.formatDate(d, Session.getScriptTimeZone(), 'dd/MM/yyyy');
+          }
+        }
+      } catch(e) {}
+
+      return {
+        pcId           : String(r[c.PC_ID]            || ''),
+        nombreEquipo   : String(r[c.NOMBRE_EQUIPO]    || ''),
+        tipo           : String(r[c.TIPO]             || ''),
+        marca          : String(r[c.MARCA]            || ''),
+        modelo         : String(r[c.MODELO]           || ''),
+        serial         : String(r[c.SERIAL]           || ''),
+        ip             : String(r[c.IP]               || ''),
+        so             : String(r[c.SO]               || ''),
+        usuarioAsignado: String(r[c.USUARIO_ASIGNADO] || ''),
+        area           : String(r[c.AREA]             || ''),
+        estado         : String(r[c.ESTADO]           || 'Activo'),
+        fechaAlta      : fAlta,
+        notas          : String(r[c.NOTAS]            || ''),
+      };
+    });
 
     Logger.log(`[ctrl_listarPCsCompleto] ${pcs.length} PCs devueltos.`);
     return _ok(pcs);
   });
 }
+
 
 
 /**
@@ -301,3 +332,5 @@ function ctrl_getUIConfig() {
     });
   });
 }
+
+

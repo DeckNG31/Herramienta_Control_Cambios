@@ -1,892 +1,1722 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Control de PCs — IT</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<style>
-/* ── RESET & VARIABLES ────────────────────────────────────────────────────── */
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{
-  --bg       :#0f1117;
-  --bg2      :#1a1d2e;
-  --bg3      :#1e2235;
-  --bg4      :#252840;
-  --accent   :#5b6af5;
-  --acc-light:#7b8af7;
-  --acc-glow :rgba(91,106,245,.22);
-  --ok       :#22c55e;
-  --warn     :#f59e0b;
-  --danger   :#ef4444;
-  --info     :#3b82f6;
-  --t1       :#e2e8f0;
-  --t2       :#94a3b8;
-  --t3       :#64748b;
-  --border   :rgba(255,255,255,.07);
-  --border2  :rgba(91,106,245,.35);
-  --r        :8px;
-  --r2       :12px;
-  --shadow   :0 4px 24px rgba(0,0,0,.45);
-  --font     :'Inter',system-ui,sans-serif;
-  --tr       :.18s ease;
-  --sidebar-w:250px;
-  --topbar-h :58px;
-}
-html,body{height:100%;font-family:var(--font);font-size:13px;background:var(--bg);color:var(--t1);overflow:hidden}
-::-webkit-scrollbar{width:5px;height:5px}
-::-webkit-scrollbar-thumb{background:var(--accent);border-radius:10px}
-a,button{cursor:pointer}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control de PCs — IT</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ── RESET & VARIABLES ────────────────────────────────────────────────────── */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
 
-/* ── APP SHELL ────────────────────────────────────────────────────────────── */
-.app{display:flex;height:100vh;overflow:hidden}
+    :root {
+      --bg: #0f1117;
+      --bg2: #1a1d2e;
+      --bg3: #1e2235;
+      --bg4: #252840;
+      --accent: #5b6af5;
+      --acc-light: #7b8af7;
+      --acc-glow: rgba(91, 106, 245, .22);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --info: #3b82f6;
+      --t1: #e2e8f0;
+      --t2: #94a3b8;
+      --t3: #64748b;
+      --border: rgba(255, 255, 255, .07);
+      --border2: rgba(91, 106, 245, .35);
+      --r: 8px;
+      --r2: 12px;
+      --shadow: 0 4px 24px rgba(0, 0, 0, .45);
+      --font: 'Inter', system-ui, sans-serif;
+      --tr: .18s ease;
+      --sidebar-w: 250px;
+      --topbar-h: 58px;
+    }
 
-/* ── SIDEBAR ──────────────────────────────────────────────────────────────── */
-.sidebar{
-  width:var(--sidebar-w);flex-shrink:0;height:100vh;
-  display:flex;flex-direction:column;
-  background:var(--bg2);
-  border-right:1px solid var(--border);
-  transition:transform var(--tr);
-  z-index:200;
-}
-.sb-brand{
-  display:flex;align-items:center;gap:10px;
-  padding:18px 16px 14px;
-  border-bottom:1px solid var(--border);
-}
-.sb-logo{
-  width:36px;height:36px;border-radius:10px;flex-shrink:0;
-  background:linear-gradient(135deg,var(--accent),#7c3aed);
-  display:flex;align-items:center;justify-content:center;font-size:17px;
-  box-shadow:0 0 16px var(--acc-glow);
-}
-.sb-name{font-size:14px;font-weight:700;letter-spacing:-.3px}
-.sb-sub{font-size:10px;color:var(--t3);margin-top:2px}
-.sb-nav{flex:1;padding:10px 8px;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
-.nav-item{
-  display:flex;align-items:center;gap:10px;
-  padding:10px 12px;border-radius:var(--r);border:none;
-  background:transparent;color:var(--t2);font-size:13px;font-family:var(--font);
-  font-weight:500;text-align:left;width:100%;
-  transition:var(--tr);
-}
-.nav-item:hover{background:var(--bg4);color:var(--t1)}
-.nav-item.active{background:rgba(91,106,245,.15);color:var(--acc-light);font-weight:600}
-.nav-item.active .ni-icon{filter:none}
-.ni-icon{font-size:16px;flex-shrink:0}
-.sb-section{padding:4px 12px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--t3);margin-top:8px}
-.sb-footer{
-  padding:12px 14px;border-top:1px solid var(--border);
-  display:flex;align-items:center;gap:10px;
-}
-.user-av{
-  width:34px;height:34px;border-radius:50%;flex-shrink:0;
-  background:linear-gradient(135deg,var(--accent),#8b5cf6);
-  display:flex;align-items:center;justify-content:center;
-  font-size:12px;font-weight:700;color:#fff;
-}
-.user-name{font-size:12px;font-weight:600;color:var(--t1)}
-.user-email{font-size:10px;color:var(--t3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
+    html,
+    body {
+      height: 100%;
+      font-family: var(--font);
+      font-size: 13px;
+      background: var(--bg);
+      color: var(--t1);
+      overflow: hidden
+    }
 
-/* ── MAIN ─────────────────────────────────────────────────────────────────── */
-.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px
+    }
 
-/* ── TOPBAR ───────────────────────────────────────────────────────────────── */
-.topbar{
-  height:var(--topbar-h);flex-shrink:0;
-  display:flex;align-items:center;gap:12px;
-  padding:0 24px;
-  background:var(--bg2);
-  border-bottom:1px solid var(--border);
-}
-.hamburger{
-  display:none;background:transparent;border:none;color:var(--t2);
-  font-size:20px;padding:4px;line-height:1;
-}
-.page-title{font-size:17px;font-weight:700;flex:1;letter-spacing:-.3px}
-.topbar-right{display:flex;gap:8px}
+    ::-webkit-scrollbar-thumb {
+      background: var(--accent);
+      border-radius: 10px
+    }
 
-/* ── CONTENT AREA ─────────────────────────────────────────────────────────── */
-.content{flex:1;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:0}
-.view{display:none;flex-direction:column;gap:16px;animation:fadeIn .25s ease}
-.view.active{display:flex}
-@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+    a,
+    button {
+      cursor: pointer
+    }
 
-/* ── CARDS ────────────────────────────────────────────────────────────────── */
-.card{
-  background:var(--bg3);border:1px solid var(--border);
-  border-radius:var(--r2);padding:16px 20px;
-}
-.card-title{font-size:13px;font-weight:600;color:var(--t2);margin-bottom:14px;
-  display:flex;align-items:center;gap:6px}
-.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    /* ── APP SHELL ────────────────────────────────────────────────────────────── */
+    .app {
+      display: flex;
+      height: 100vh;
+      overflow: hidden
+    }
 
-/* ── STATS GRID ───────────────────────────────────────────────────────────── */
-.stats-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
-.stat-card{
-  background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2);
-  padding:16px 14px;text-align:center;transition:var(--tr);
-}
-.stat-card:hover{border-color:var(--border2);transform:translateY(-2px)}
-.stat-val{font-size:28px;font-weight:700;line-height:1;color:var(--acc-light)}
-.stat-lbl{font-size:9px;color:var(--t3);margin-top:5px;text-transform:uppercase;letter-spacing:.5px}
-.stat-card.c-warn .stat-val{color:#fbbf24}
-.stat-card.c-info .stat-val{color:#60a5fa}
-.stat-card.c-ok   .stat-val{color:#4ade80}
-.stat-card.c-danger .stat-val{color:#f87171}
+    /* ── SIDEBAR ──────────────────────────────────────────────────────────────── */
+    .sidebar {
+      width: var(--sidebar-w);
+      flex-shrink: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg2);
+      border-right: 1px solid var(--border);
+      transition: transform var(--tr);
+      z-index: 200;
+    }
 
-/* ── BAR CHARTS ───────────────────────────────────────────────────────────── */
-.bar-list{display:flex;flex-direction:column;gap:8px}
-.bar-item{display:flex;align-items:center;gap:10px}
-.bar-label{font-size:11px;color:var(--t2);width:110px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bar-track{flex:1;height:8px;background:var(--bg2);border-radius:10px;overflow:hidden}
-.bar-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,var(--accent),#8b5cf6);transition:width .8s ease}
-.bar-val{font-size:11px;color:var(--t3);width:24px;text-align:right}
+    .sb-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 18px 16px 14px;
+      border-bottom: 1px solid var(--border);
+    }
 
-/* ── VIEW HEADER ──────────────────────────────────────────────────────────── */
-.view-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
-.view-heading{font-size:16px;font-weight:700}
+    .sb-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, var(--accent), #7c3aed);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      box-shadow: 0 0 16px var(--acc-glow);
+    }
 
-/* ── FILTER BAR ───────────────────────────────────────────────────────────── */
-.filter-card{padding:14px 18px}
-.filter-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-.filter-row .form-control{flex:1;min-width:140px}
-.filter-row .search-ctl{flex:2;min-width:220px}
-.filter-actions-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.records-count{font-size:11px;color:var(--t3);margin-left:auto}
+    .sb-name {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -.3px
+    }
 
-/* ── TABLES ───────────────────────────────────────────────────────────────── */
-.table-wrap{overflow-x:auto}
-.data-table{width:100%;border-collapse:collapse;font-size:12px}
-.data-table th{
-  background:var(--bg2);color:var(--t3);font-weight:600;font-size:10px;
-  text-transform:uppercase;letter-spacing:.5px;
-  padding:9px 12px;text-align:left;border-bottom:1px solid var(--border);
-  white-space:nowrap;
-}
-.data-table td{
-  padding:10px 12px;border-bottom:1px solid var(--border);
-  vertical-align:middle;color:var(--t2);
-}
-.data-table tbody tr{transition:var(--tr)}
-.data-table tbody tr:hover{background:var(--bg4)}
-.data-table tbody tr:last-child td{border-bottom:none}
-.row-prio-alta td:first-child{border-left:3px solid #ef4444}
-.row-prio-media td:first-child{border-left:3px solid #f59e0b}
-.row-prio-baja td:first-child{border-left:3px solid #22c55e}
-.desc-cell{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nowrap{white-space:nowrap}
-.monospace{font-family:monospace;font-size:11px;color:var(--t3)}
-.text-muted{color:var(--t3)}
-.actions-cell{white-space:nowrap}
-.loading-cell,.empty-cell{text-align:center;padding:32px;color:var(--t3)}
-.mini-table td,.mini-table th{padding:7px 10px}
+    .sb-sub {
+      font-size: 10px;
+      color: var(--t3);
+      margin-top: 2px
+    }
 
-/* ── PAGINATION ───────────────────────────────────────────────────────────── */
-.pagination{
-  display:flex;align-items:center;justify-content:center;gap:10px;
-  padding:12px 0 2px;border-top:1px solid var(--border);margin-top:4px;
-}
-.page-info{font-size:12px;color:var(--t3)}
+    .sb-nav {
+      flex: 1;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      overflow-y: auto
+    }
 
-/* ── FORMS ────────────────────────────────────────────────────────────────── */
-.form-card{max-width:900px;margin:0 auto;width:100%}
-.form-card .card-title-h2{font-size:16px;font-weight:700;margin-bottom:20px;
-  padding-bottom:12px;border-bottom:1px solid var(--border)}
-.form-section{margin-bottom:20px}
-.fsec-title{
-  font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;
-  color:var(--t3);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border);
-}
-.form-row{display:grid;gap:12px}
-.form-row-2{grid-template-columns:1fr 1fr}
-.form-row-3{grid-template-columns:1fr 1fr 1fr}
-.form-row-4{grid-template-columns:1fr 1fr 1fr 1fr}
-.fg-span2{grid-column:span 2}
-.form-group{display:flex;flex-direction:column;gap:5px}
-.form-label{font-size:11px;font-weight:500;color:var(--t2)}
-.req{color:var(--danger)}
-.form-control{
-  background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);
-  padding:8px 10px;color:var(--t1);font-size:12px;font-family:var(--font);
-  outline:none;transition:var(--tr);width:100%;
-}
-.form-control:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--acc-glow)}
-.form-control::placeholder{color:var(--t3)}
-textarea.form-control{resize:vertical;line-height:1.5}
-option{background:var(--bg3)}
-.form-footer{display:flex;justify-content:flex-end;gap:10px;padding-top:16px;border-top:1px solid var(--border);margin-top:4px}
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--r);
+      border: none;
+      background: transparent;
+      color: var(--t2);
+      font-size: 13px;
+      font-family: var(--font);
+      font-weight: 500;
+      text-align: left;
+      width: 100%;
+      transition: var(--tr);
+    }
 
-/* ── PRIORITY SELECTOR ───────────────────────────────────────────────────── */
-.prio-group{display:flex;gap:6px}
-.prio-btn{
-  flex:1;padding:7px 4px;border-radius:var(--r);border:1px solid var(--border);
-  background:var(--bg3);color:var(--t3);font-size:10px;font-weight:600;
-  font-family:var(--font);transition:var(--tr);
-}
-.prio-btn:hover{border-color:var(--border2);color:var(--t1)}
-.prio-btn.sel-alta  {background:rgba(239,68,68,.15);border-color:#ef4444;color:#f87171}
-.prio-btn.sel-media {background:rgba(245,158,11,.15);border-color:#f59e0b;color:#fbbf24}
-.prio-btn.sel-baja  {background:rgba(34,197,94,.15);border-color:#22c55e;color:#4ade80}
+    .nav-item:hover {
+      background: var(--bg4);
+      color: var(--t1)
+    }
 
-/* ── PC INFO BAR ──────────────────────────────────────────────────────────── */
-.pc-info-bar{
-  display:flex;gap:18px;margin-top:8px;padding:10px 14px;
-  background:var(--bg4);border:1px solid var(--border2);border-radius:var(--r);
-  font-size:12px;color:var(--t2);
-}
+    .nav-item.active {
+      background: rgba(91, 106, 245, .15);
+      color: var(--acc-light);
+      font-weight: 600
+    }
 
-/* ── BADGES ───────────────────────────────────────────────────────────────── */
-.badge{
-  display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;
-  font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;white-space:nowrap;
-}
-.badge-ok    {background:rgba(34,197,94,.12);color:#4ade80;border:1px solid rgba(34,197,94,.3)}
-.badge-warn  {background:rgba(245,158,11,.12);color:#fbbf24;border:1px solid rgba(245,158,11,.3)}
-.badge-danger{background:rgba(239,68,68,.12);color:#f87171;border:1px solid rgba(239,68,68,.3)}
-.badge-info  {background:rgba(59,130,246,.12);color:#60a5fa;border:1px solid rgba(59,130,246,.3)}
-.badge-mute  {background:rgba(100,116,139,.12);color:#94a3b8;border:1px solid rgba(100,116,139,.3)}
+    .nav-item.active .ni-icon {
+      filter: none
+    }
 
-/* ── BUTTONS ──────────────────────────────────────────────────────────────── */
-.btn{
-  display:inline-flex;align-items:center;gap:5px;
-  border:none;border-radius:var(--r);padding:8px 16px;
-  font-size:12px;font-weight:600;font-family:var(--font);
-  cursor:pointer;transition:var(--tr);text-decoration:none;white-space:nowrap;
-}
-.btn:hover{transform:translateY(-1px)}
-.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
-.btn-primary  {background:var(--accent);color:#fff;box-shadow:0 2px 8px var(--acc-glow)}
-.btn-primary:hover{box-shadow:0 4px 16px var(--acc-glow)}
-.btn-secondary{background:var(--bg4);color:var(--t2);border:1px solid var(--border)}
-.btn-secondary:hover{color:var(--t1);border-color:var(--border2)}
-.btn-sm{padding:5px 10px;font-size:11px}
-.btn-large{padding:10px 24px;font-size:14px}
-.btn-icon{
-  background:transparent;border:1px solid transparent;border-radius:var(--r);
-  padding:4px 7px;font-size:14px;color:var(--t3);cursor:pointer;transition:var(--tr);
-}
-.btn-icon:hover{background:var(--bg4);color:var(--t1);border-color:var(--border)}
-.btn-icon.danger:hover{color:#f87171;background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.3)}
+    .ni-icon {
+      font-size: 16px;
+      flex-shrink: 0
+    }
 
-/* ── DRAWER ───────────────────────────────────────────────────────────────── */
-.overlay{
-  position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:290;
-  opacity:0;pointer-events:none;transition:opacity var(--tr);
-}
-.overlay.active{opacity:1;pointer-events:all}
-.drawer{
-  position:fixed;top:0;right:0;bottom:0;width:460px;max-width:95vw;
-  background:var(--bg2);border-left:1px solid var(--border);
-  display:flex;flex-direction:column;z-index:300;
-  transform:translateX(100%);transition:transform .3s ease;box-shadow:var(--shadow);
-}
-.drawer.open{transform:translateX(0)}
-.drawer-head{
-  display:flex;align-items:center;justify-content:space-between;
-  padding:16px 20px;border-bottom:1px solid var(--border);flex-shrink:0;
-}
-.drawer-title{font-size:15px;font-weight:700}
-.drawer-x{
-  background:transparent;border:none;color:var(--t3);font-size:18px;
-  padding:4px 8px;border-radius:6px;transition:var(--tr);
-}
-.drawer-x:hover{background:var(--bg4);color:var(--t1)}
-.drawer-body{flex:1;overflow-y:auto;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
-.drawer-foot{
-  padding:14px 20px;border-top:1px solid var(--border);flex-shrink:0;
-  display:flex;justify-content:flex-end;gap:8px;
-}
-.drawer-loading{display:flex;align-items:center;justify-content:center;gap:10px;padding:40px;color:var(--t3)}
+    .sb-section {
+      padding: 4px 12px;
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: var(--t3);
+      margin-top: 8px
+    }
 
-/* ── SPINNER ──────────────────────────────────────────────────────────────── */
-.spinner{
-  display:inline-block;width:18px;height:18px;
-  border:2px solid var(--border);border-top-color:var(--accent);
-  border-radius:50%;animation:spin .7s linear infinite;
-}
-.spinner-sm{
-  display:inline-block;width:12px;height:12px;
-  border:2px solid rgba(255,255,255,.3);border-top-color:#fff;
-  border-radius:50%;animation:spin .7s linear infinite;
-}
-.spinner-xl{
-  width:44px;height:44px;border:3px solid var(--border);
-  border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;
-}
-@keyframes spin{to{transform:rotate(360deg)}}
+    .sb-footer {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
 
-/* ── TOAST ────────────────────────────────────────────────────────────────── */
-.toast-wrap{
-  position:fixed;bottom:24px;right:24px;z-index:1000;
-  display:flex;flex-direction:column;gap:8px;max-width:320px;
-}
-.toast{
-  background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2);
-  padding:11px 15px;font-size:12px;box-shadow:var(--shadow);
-  display:flex;align-items:center;gap:8px;
-  animation:slideIn .3s ease, fadeOut .3s ease 3.2s forwards;
-}
-.toast-success{border-color:var(--ok);color:#4ade80}
-.toast-error  {border-color:var(--danger);color:#f87171}
-.toast-info   {border-color:var(--info);color:#60a5fa}
-@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
-@keyframes fadeOut{from{opacity:1}to{opacity:0;transform:translateX(10px)}}
+    .user-av {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, var(--accent), #8b5cf6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+    }
 
-/* ── GLOBAL LOADING ───────────────────────────────────────────────────────── */
-.loading-overlay{
-  position:fixed;inset:0;background:rgba(15,17,23,.8);
-  display:flex;align-items:center;justify-content:center;z-index:500;
-}
+    .user-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--t1)
+    }
 
-/* ── EMPTY STATE ──────────────────────────────────────────────────────────── */
-.empty-msg{color:var(--t3);font-size:12px;padding:12px 0}
+    .user-email {
+      font-size: 10px;
+      color: var(--t3);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 150px
+    }
 
-/* ── RESPONSIVE ───────────────────────────────────────────────────────────── */
-@media(max-width:1100px){
-  .stats-grid{grid-template-columns:repeat(3,1fr)}
-  .form-row-4{grid-template-columns:1fr 1fr}
-}
-@media(max-width:860px){
-  .two-col{grid-template-columns:1fr}
-  .form-row-3{grid-template-columns:1fr 1fr}
-  .form-row-4{grid-template-columns:1fr 1fr}
-  .fg-span2{grid-column:span 1}
-}
-@media(max-width:768px){
-  .sidebar{position:fixed;top:0;left:0;bottom:0;transform:translateX(-100%)}
-  .sidebar.open{transform:translateX(0)}
-  .hamburger{display:block}
-  .stats-grid{grid-template-columns:repeat(2,1fr)}
-  .form-row-2,.form-row-3,.form-row-4{grid-template-columns:1fr}
-  .content{padding:14px 14px}
-  .topbar{padding:0 14px}
-}
-@media(max-width:480px){
-  .stats-grid{grid-template-columns:1fr 1fr}
-  .drawer{width:100vw}
-}
-</style>
+    /* ── MAIN ─────────────────────────────────────────────────────────────────── */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-width: 0
+    }
+
+    /* ── TOPBAR ───────────────────────────────────────────────────────────────── */
+    .topbar {
+      height: var(--topbar-h);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 24px;
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hamburger {
+      display: none;
+      background: transparent;
+      border: none;
+      color: var(--t2);
+      font-size: 20px;
+      padding: 4px;
+      line-height: 1;
+    }
+
+    .page-title {
+      font-size: 17px;
+      font-weight: 700;
+      flex: 1;
+      letter-spacing: -.3px
+    }
+
+    .topbar-right {
+      display: flex;
+      gap: 8px
+    }
+
+    /* ── CONTENT AREA ─────────────────────────────────────────────────────────── */
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 0
+    }
+
+    .view {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+      animation: fadeIn .25s ease
+    }
+
+    .view.active {
+      display: flex
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    /* ── CARDS ────────────────────────────────────────────────────────────────── */
+    .card {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--r2);
+      padding: 16px 20px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--t2);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px
+    }
+
+    /* ── STATS GRID ───────────────────────────────────────────────────────────── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px
+    }
+
+    .stat-card {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--r2);
+      padding: 16px 14px;
+      text-align: center;
+      transition: var(--tr);
+    }
+
+    .stat-card:hover {
+      border-color: var(--border2);
+      transform: translateY(-2px)
+    }
+
+    .stat-val {
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--acc-light)
+    }
+
+    .stat-lbl {
+      font-size: 9px;
+      color: var(--t3);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: .5px
+    }
+
+    .stat-card.c-warn .stat-val {
+      color: #fbbf24
+    }
+
+    .stat-card.c-info .stat-val {
+      color: #60a5fa
+    }
+
+    .stat-card.c-ok .stat-val {
+      color: #4ade80
+    }
+
+    .stat-card.c-danger .stat-val {
+      color: #f87171
+    }
+
+    /* ── BAR CHARTS ───────────────────────────────────────────────────────────── */
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px
+    }
+
+    .bar-item {
+      display: flex;
+      align-items: center;
+      gap: 10px
+    }
+
+    .bar-label {
+      font-size: 11px;
+      color: var(--t2);
+      width: 110px;
+      flex-shrink: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap
+    }
+
+    .bar-track {
+      flex: 1;
+      height: 8px;
+      background: var(--bg2);
+      border-radius: 10px;
+      overflow: hidden
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 10px;
+      background: linear-gradient(90deg, var(--accent), #8b5cf6);
+      transition: width .8s ease
+    }
+
+    .bar-val {
+      font-size: 11px;
+      color: var(--t3);
+      width: 24px;
+      text-align: right
+    }
+
+    /* ── VIEW HEADER ──────────────────────────────────────────────────────────── */
+    .view-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px
+    }
+
+    .view-heading {
+      font-size: 16px;
+      font-weight: 700
+    }
+
+    /* ── FILTER BAR ───────────────────────────────────────────────────────────── */
+    .filter-card {
+      padding: 14px 18px
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px
+    }
+
+    .filter-row .form-control {
+      flex: 1;
+      min-width: 140px
+    }
+
+    .filter-row .search-ctl {
+      flex: 2;
+      min-width: 220px
+    }
+
+    .filter-actions-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap
+    }
+
+    .records-count {
+      font-size: 11px;
+      color: var(--t3);
+      margin-left: auto
+    }
+
+    /* ── TABLES ───────────────────────────────────────────────────────────────── */
+    .table-wrap {
+      overflow-x: auto
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px
+    }
+
+    .data-table th {
+      background: var(--bg2);
+      color: var(--t3);
+      font-weight: 600;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      padding: 9px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .data-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      color: var(--t2);
+    }
+
+    .data-table tbody tr {
+      transition: var(--tr)
+    }
+
+    .data-table tbody tr:hover {
+      background: var(--bg4)
+    }
+
+    .data-table tbody tr:last-child td {
+      border-bottom: none
+    }
+
+    .row-prio-alta td:first-child {
+      border-left: 3px solid #ef4444
+    }
+
+    .row-prio-media td:first-child {
+      border-left: 3px solid #f59e0b
+    }
+
+    .row-prio-baja td:first-child {
+      border-left: 3px solid #22c55e
+    }
+
+    .desc-cell {
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap
+    }
+
+    .nowrap {
+      white-space: nowrap
+    }
+
+    .monospace {
+      font-family: monospace;
+      font-size: 11px;
+      color: var(--t3)
+    }
+
+    .text-muted {
+      color: var(--t3)
+    }
+
+    .actions-cell {
+      white-space: nowrap
+    }
+
+    .loading-cell,
+    .empty-cell {
+      text-align: center;
+      padding: 32px;
+      color: var(--t3)
+    }
+
+    .mini-table td,
+    .mini-table th {
+      padding: 7px 10px
+    }
+
+    /* ── PAGINATION ───────────────────────────────────────────────────────────── */
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px 0 2px;
+      border-top: 1px solid var(--border);
+      margin-top: 4px;
+    }
+
+    .page-info {
+      font-size: 12px;
+      color: var(--t3)
+    }
+
+    /* ── FORMS ────────────────────────────────────────────────────────────────── */
+    .form-card {
+      max-width: 900px;
+      margin: 0 auto;
+      width: 100%
+    }
+
+    .form-card .card-title-h2 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border)
+    }
+
+    .form-section {
+      margin-bottom: 20px
+    }
+
+    .fsec-title {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: var(--t3);
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .form-row {
+      display: grid;
+      gap: 12px
+    }
+
+    .form-row-2 {
+      grid-template-columns: 1fr 1fr
+    }
+
+    .form-row-3 {
+      grid-template-columns: 1fr 1fr 1fr
+    }
+
+    .form-row-4 {
+      grid-template-columns: 1fr 1fr 1fr 1fr
+    }
+
+    .fg-span2 {
+      grid-column: span 2
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px
+    }
+
+    .form-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--t2)
+    }
+
+    .req {
+      color: var(--danger)
+    }
+
+    .form-control {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 8px 10px;
+      color: var(--t1);
+      font-size: 12px;
+      font-family: var(--font);
+      outline: none;
+      transition: var(--tr);
+      width: 100%;
+    }
+
+    .form-control:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--acc-glow)
+    }
+
+    .form-control::placeholder {
+      color: var(--t3)
+    }
+
+    textarea.form-control {
+      resize: vertical;
+      line-height: 1.5
+    }
+
+    option {
+      background: var(--bg3)
+    }
+
+    .form-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      margin-top: 4px
+    }
+
+    /* ── PRIORITY SELECTOR ───────────────────────────────────────────────────── */
+    .prio-group {
+      display: flex;
+      gap: 6px
+    }
+
+    .prio-btn {
+      flex: 1;
+      padding: 7px 4px;
+      border-radius: var(--r);
+      border: 1px solid var(--border);
+      background: var(--bg3);
+      color: var(--t3);
+      font-size: 10px;
+      font-weight: 600;
+      font-family: var(--font);
+      transition: var(--tr);
+    }
+
+    .prio-btn:hover {
+      border-color: var(--border2);
+      color: var(--t1)
+    }
+
+    .prio-btn.sel-alta {
+      background: rgba(239, 68, 68, .15);
+      border-color: #ef4444;
+      color: #f87171
+    }
+
+    .prio-btn.sel-media {
+      background: rgba(245, 158, 11, .15);
+      border-color: #f59e0b;
+      color: #fbbf24
+    }
+
+    .prio-btn.sel-baja {
+      background: rgba(34, 197, 94, .15);
+      border-color: #22c55e;
+      color: #4ade80
+    }
+
+    /* ── PC INFO BAR ──────────────────────────────────────────────────────────── */
+    .pc-info-bar {
+      display: flex;
+      gap: 18px;
+      margin-top: 8px;
+      padding: 10px 14px;
+      background: var(--bg4);
+      border: 1px solid var(--border2);
+      border-radius: var(--r);
+      font-size: 12px;
+      color: var(--t2);
+    }
+
+    /* ── BADGES ───────────────────────────────────────────────────────────────── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .3px;
+      white-space: nowrap;
+    }
+
+    .badge-ok {
+      background: rgba(34, 197, 94, .12);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, .3)
+    }
+
+    .badge-warn {
+      background: rgba(245, 158, 11, .12);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, .3)
+    }
+
+    .badge-danger {
+      background: rgba(239, 68, 68, .12);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, .3)
+    }
+
+    .badge-info {
+      background: rgba(59, 130, 246, .12);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, .3)
+    }
+
+    .badge-mute {
+      background: rgba(100, 116, 139, .12);
+      color: #94a3b8;
+      border: 1px solid rgba(100, 116, 139, .3)
+    }
+
+    /* ── BUTTONS ──────────────────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: none;
+      border-radius: var(--r);
+      padding: 8px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: var(--font);
+      cursor: pointer;
+      transition: var(--tr);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px)
+    }
+
+    .btn:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+      transform: none
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 8px var(--acc-glow)
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 4px 16px var(--acc-glow)
+    }
+
+    .btn-secondary {
+      background: var(--bg4);
+      color: var(--t2);
+      border: 1px solid var(--border)
+    }
+
+    .btn-secondary:hover {
+      color: var(--t1);
+      border-color: var(--border2)
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 11px
+    }
+
+    .btn-large {
+      padding: 10px 24px;
+      font-size: 14px
+    }
+
+    .btn-icon {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--r);
+      padding: 4px 7px;
+      font-size: 14px;
+      color: var(--t3);
+      cursor: pointer;
+      transition: var(--tr);
+    }
+
+    .btn-icon:hover {
+      background: var(--bg4);
+      color: var(--t1);
+      border-color: var(--border)
+    }
+
+    .btn-icon.danger:hover {
+      color: #f87171;
+      background: rgba(239, 68, 68, .1);
+      border-color: rgba(239, 68, 68, .3)
+    }
+
+    /* ── DRAWER ───────────────────────────────────────────────────────────────── */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .55);
+      z-index: 290;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--tr);
+    }
+
+    .overlay.active {
+      opacity: 1;
+      pointer-events: all
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 460px;
+      max-width: 95vw;
+      background: var(--bg2);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 300;
+      transform: translateX(100%);
+      transition: transform .3s ease;
+      box-shadow: var(--shadow);
+    }
+
+    .drawer.open {
+      transform: translateX(0)
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .drawer-title {
+      font-size: 15px;
+      font-weight: 700
+    }
+
+    .drawer-x {
+      background: transparent;
+      border: none;
+      color: var(--t3);
+      font-size: 18px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: var(--tr);
+    }
+
+    .drawer-x:hover {
+      background: var(--bg4);
+      color: var(--t1)
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px
+    }
+
+    .drawer-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .drawer-loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 40px;
+      color: var(--t3)
+    }
+
+    /* ── SPINNER ──────────────────────────────────────────────────────────────── */
+    .spinner {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+
+    .spinner-sm {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border: 2px solid rgba(255, 255, 255, .3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+
+    .spinner-xl {
+      width: 44px;
+      height: 44px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    /* ── TOAST ────────────────────────────────────────────────────────────────── */
+    .toast-wrap {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 320px;
+    }
+
+    .toast {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--r2);
+      padding: 11px 15px;
+      font-size: 12px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      animation: slideIn .3s ease, fadeOut .3s ease 3.2s forwards;
+    }
+
+    .toast-success {
+      border-color: var(--ok);
+      color: #4ade80
+    }
+
+    .toast-error {
+      border-color: var(--danger);
+      color: #f87171
+    }
+
+    .toast-info {
+      border-color: var(--info);
+      color: #60a5fa
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(20px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0)
+      }
+    }
+
+    @keyframes fadeOut {
+      from {
+        opacity: 1
+      }
+
+      to {
+        opacity: 0;
+        transform: translateX(10px)
+      }
+    }
+
+    /* ── GLOBAL LOADING ───────────────────────────────────────────────────────── */
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 17, 23, .8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 500;
+    }
+
+    /* ── EMPTY STATE ──────────────────────────────────────────────────────────── */
+    .empty-msg {
+      color: var(--t3);
+      font-size: 12px;
+      padding: 12px 0
+    }
+
+    /* ── RESPONSIVE ───────────────────────────────────────────────────────────── */
+    @media(max-width:1100px) {
+      .stats-grid {
+        grid-template-columns: repeat(3, 1fr)
+      }
+
+      .form-row-4 {
+        grid-template-columns: 1fr 1fr
+      }
+    }
+
+    @media(max-width:860px) {
+      .two-col {
+        grid-template-columns: 1fr
+      }
+
+      .form-row-3 {
+        grid-template-columns: 1fr 1fr
+      }
+
+      .form-row-4 {
+        grid-template-columns: 1fr 1fr
+      }
+
+      .fg-span2 {
+        grid-column: span 1
+      }
+    }
+
+    @media(max-width:768px) {
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        transform: translateX(-100%)
+      }
+
+      .sidebar.open {
+        transform: translateX(0)
+      }
+
+      .hamburger {
+        display: block
+      }
+
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr)
+      }
+
+      .form-row-2,
+      .form-row-3,
+      .form-row-4 {
+        grid-template-columns: 1fr
+      }
+
+      .content {
+        padding: 14px 14px
+      }
+
+      .topbar {
+        padding: 0 14px
+      }
+    }
+
+    @media(max-width:480px) {
+      .stats-grid {
+        grid-template-columns: 1fr 1fr
+      }
+
+      .drawer {
+        width: 100vw
+      }
+    }
+  </style>
 </head>
-<body>
-<div class="app">
 
-<!-- ══════════════════════════════════════════════════
+<body>
+  <div class="app">
+
+    <!-- ══════════════════════════════════════════════════
      SIDEBAR
 ══════════════════════════════════════════════════ -->
-<aside class="sidebar" id="sidebar">
-  <div class="sb-brand">
-    <div class="sb-logo">🖥️</div>
-    <div>
-      <div class="sb-name">Control de PCs</div>
-      <div class="sb-sub">IT Management</div>
-    </div>
-  </div>
+    <aside class="sidebar" id="sidebar">
+      <div class="sb-brand">
+        <div class="sb-logo">🖥️</div>
+        <div>
+          <div class="sb-name">Control de PCs</div>
+          <div class="sb-sub">IT Management</div>
+        </div>
+      </div>
 
-  <nav class="sb-nav">
-    <div class="sb-section">Principal</div>
-    <button class="nav-item active" data-view="dashboard" onclick="navigate('dashboard')">
-      <span class="ni-icon">📊</span><span>Dashboard</span>
-    </button>
-    <button class="nav-item" data-view="historial" onclick="navigate('historial')">
-      <span class="ni-icon">📋</span><span>Historial</span>
-    </button>
+      <nav class="sb-nav">
+        <div class="sb-section">Principal</div>
+        <button class="nav-item active" data-view="dashboard" onclick="navigate('dashboard')">
+          <span class="ni-icon">📊</span><span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="historial" onclick="navigate('historial')">
+          <span class="ni-icon">📋</span><span>Historial</span>
+        </button>
 
-    <div class="sb-section" style="margin-top:12px">Gestión</div>
-    <button class="nav-item" data-view="equipos" onclick="navigate('equipos')">
-      <span class="ni-icon">🖥️</span><span>Equipos</span>
-    </button>
-    <button class="nav-item" data-view="nuevo" onclick="navigate('nuevo')">
-      <span class="ni-icon">➕</span><span>Nuevo Registro</span>
-    </button>
-  </nav>
+        <div class="sb-section" style="margin-top:12px">Gestión</div>
+        <button class="nav-item" data-view="equipos" onclick="navigate('equipos')">
+          <span class="ni-icon">🖥️</span><span>Equipos</span>
+        </button>
+        <button class="nav-item" data-view="nuevo" onclick="navigate('nuevo')">
+          <span class="ni-icon">➕</span><span>Nuevo Registro</span>
+        </button>
+      </nav>
 
-  <div class="sb-footer">
-    <div class="user-av" id="userAv">IT</div>
-    <div style="min-width:0">
-      <div class="user-name" id="uName">Soporte IT</div>
-      <div class="user-email" id="uEmail">cargando...</div>
-    </div>
-  </div>
-</aside>
+      <div class="sb-footer">
+        <div class="user-av" id="userAv">IT</div>
+        <div style="min-width:0">
+          <div class="user-name" id="uName">Soporte IT</div>
+          <div class="user-email" id="uEmail">cargando...</div>
+        </div>
+      </div>
+    </aside>
 
-<!-- ══════════════════════════════════════════════════
+    <!-- ══════════════════════════════════════════════════
      MAIN
 ══════════════════════════════════════════════════ -->
-<div class="main">
+    <div class="main">
 
-  <!-- TOPBAR -->
-  <header class="topbar">
-    <button class="hamburger" onclick="toggleSb()">☰</button>
-    <h1 class="page-title" id="pageTitle">📊 Dashboard</h1>
-    <div class="topbar-right">
-      <button class="btn btn-primary btn-sm" onclick="navigate('nuevo')">➕ Nuevo</button>
-    </div>
-  </header>
-
-  <!-- CONTENT -->
-  <div class="content" id="content">
-
-    <!-- ──── DASHBOARD ──── -->
-    <div id="view-dashboard" class="view active">
-      <div class="stats-grid" id="dashStats">
-        <div class="stat-card"><div class="spinner" style="margin:4px auto"></div><div class="stat-lbl">Cargando...</div></div>
-      </div>
-      <div class="two-col">
-        <div class="card"><div class="card-title">📋 Por Tipo de Cambio</div><div class="bar-list" id="chartTipo"></div></div>
-        <div class="card"><div class="card-title">🔵 Por Estado</div><div class="bar-list" id="chartEstado"></div></div>
-      </div>
-      <div class="card">
-        <div class="card-title">🕐 Actividad Reciente</div>
-        <div class="table-wrap" id="dashRecent"></div>
-      </div>
-    </div>
-
-    <!-- ──── HISTORIAL ──── -->
-    <div id="view-historial" class="view">
-
-      <div class="card filter-card">
-        <div class="filter-row">
-          <input type="text" id="h-text" class="form-control search-ctl" placeholder="🔍 Buscar en descripción, PC, notas..." oninput="debH()">
-          <select id="h-pc"       class="form-control"><option value="">🖥️ Todos los PCs</option></select>
-          <select id="h-tipo"     class="form-control">
-            <option value="">📋 Tipo de cambio</option>
-            <option value="Hardware">Hardware</option>
-            <option value="Software">Software</option>
-            <option value="Mantenimiento">Mantenimiento</option>
-            <option value="Incidencia">Incidencia</option>
-            <option value="Otro">Otro</option>
-          </select>
-          <select id="h-estado"   class="form-control">
-            <option value="">Estado</option>
-            <option value="Pendiente">Pendiente</option>
-            <option value="En Progreso">En Progreso</option>
-            <option value="Completado">Completado</option>
-            <option value="Anulado">Anulado</option>
-          </select>
-          <select id="h-prioridad" class="form-control">
-            <option value="">Prioridad</option>
-            <option value="Alta">🔴 Alta</option>
-            <option value="Media">🟡 Media</option>
-            <option value="Baja">🟢 Baja</option>
-          </select>
-          <input type="date" id="h-desde" class="form-control" title="Fecha desde">
-          <input type="date" id="h-hasta" class="form-control" title="Fecha hasta">
+      <!-- TOPBAR -->
+      <header class="topbar">
+        <button class="hamburger" onclick="toggleSb()">☰</button>
+        <h1 class="page-title" id="pageTitle">📊 Dashboard</h1>
+        <div class="topbar-right">
+          <button class="btn btn-primary btn-sm" onclick="navigate('nuevo')">➕ Nuevo</button>
         </div>
-        <div class="filter-actions-row">
-          <button class="btn btn-primary btn-sm"   onclick="applyH()">🔍 Filtrar</button>
-          <button class="btn btn-secondary btn-sm" onclick="clearH()">✕ Limpiar</button>
-          <button class="btn btn-secondary btn-sm" onclick="exportarH()" title="Exportar a hoja">📤 Exportar</button>
-          <span class="records-count" id="hCount"></span>
-        </div>
-      </div>
+      </header>
 
-      <div class="card">
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead><tr>
-              <th>Fecha</th><th>PC</th><th>Tipo / Subtipo</th>
-              <th>Descripción</th><th>Responsable</th>
-              <th>Estado</th><th>Prioridad</th><th>Acciones</th>
-            </tr></thead>
-            <tbody id="hBody">
-              <tr><td colspan="8" class="loading-cell"><div class="spinner"></div></td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="pagination" id="hPag" style="display:none">
-          <button class="btn btn-sm btn-secondary" id="hPrev" onclick="changeHP(-1)">← Anterior</button>
-          <span class="page-info" id="hPagInfo">Pág 1 / 1</span>
-          <button class="btn btn-sm btn-secondary" id="hNext" onclick="changeHP(1)">Siguiente →</button>
-        </div>
-      </div>
-    </div>
+      <!-- CONTENT -->
+      <div class="content" id="content">
 
-    <!-- ──── EQUIPOS ──── -->
-    <div id="view-equipos" class="view">
-      <div class="view-header">
-        <h2 class="view-heading">Catálogo de Equipos</h2>
-        <button class="btn btn-primary" onclick="abrirPanelPC()">🖥️ + Registrar PC</button>
-      </div>
-      <div class="card">
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead><tr>
-              <th>ID</th><th>Equipo</th><th>Tipo</th><th>Marca / Modelo</th>
-              <th>Usuario</th><th>Área</th><th>SO</th><th>Estado</th><th>Acciones</th>
-            </tr></thead>
-            <tbody id="eqBody">
-              <tr><td colspan="9" class="loading-cell"><div class="spinner"></div></td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- ──── NUEVO REGISTRO ──── -->
-    <div id="view-nuevo" class="view">
-      <div class="card form-card">
-        <h2 class="card-title-h2">📝 Nuevo Registro de Cambio</h2>
-
-        <div class="form-section">
-          <div class="fsec-title">🖥️ Equipo y Fecha</div>
-          <div class="form-row form-row-3">
-            <div class="form-group fg-span2">
-              <label class="form-label">PC / Equipo <span class="req">*</span></label>
-              <select id="n-pc" class="form-control" onchange="onNPC()" required>
-                <option value="">— Seleccionar equipo —</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Fecha del Evento <span class="req">*</span></label>
-              <input type="date" id="n-fecha" class="form-control" required>
+        <!-- ──── DASHBOARD ──── -->
+        <div id="view-dashboard" class="view active">
+          <div class="stats-grid" id="dashStats">
+            <div class="stat-card">
+              <div class="spinner" style="margin:4px auto"></div>
+              <div class="stat-lbl">Cargando...</div>
             </div>
           </div>
-          <div id="n-pcInfo" class="pc-info-bar" style="display:none"></div>
+          <div class="two-col">
+            <div class="card">
+              <div class="card-title">📋 Por Tipo de Cambio</div>
+              <div class="bar-list" id="chartTipo"></div>
+            </div>
+            <div class="card">
+              <div class="card-title">🔵 Por Estado</div>
+              <div class="bar-list" id="chartEstado"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">🕐 Actividad Reciente</div>
+            <div class="table-wrap" id="dashRecent"></div>
+          </div>
         </div>
 
-        <div class="form-section">
-          <div class="fsec-title">📋 Clasificación</div>
-          <div class="form-row form-row-4">
-            <div class="form-group">
-              <label class="form-label">Tipo <span class="req">*</span></label>
-              <select id="n-tipo" class="form-control" onchange="onNTipo()" required>
-                <option value="">— Seleccionar —</option>
-                <option value="Hardware">🖥️ Hardware</option>
-                <option value="Software">💿 Software</option>
-                <option value="Mantenimiento">🧹 Mantenimiento</option>
-                <option value="Incidencia">🚨 Incidencia</option>
-                <option value="Otro">📝 Otro</option>
+        <!-- ──── HISTORIAL ──── -->
+        <div id="view-historial" class="view">
+
+          <div class="card filter-card">
+            <div class="filter-row">
+              <input type="text" id="h-text" class="form-control search-ctl"
+                placeholder="🔍 Buscar en descripción, PC, notas..." oninput="debH()">
+              <select id="h-pc" class="form-control">
+                <option value="">🖥️ Todos los PCs</option>
               </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Subtipo</label>
-              <select id="n-subtipo" class="form-control"><option value="">—</option></select>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Estado</label>
-              <select id="n-estado" class="form-control">
-                <option value="Pendiente">🟡 Pendiente</option>
-                <option value="En Progreso">🔵 En Progreso</option>
-                <option value="Completado">🟢 Completado</option>
-                <option value="Anulado">⚫ Anulado</option>
+              <select id="h-tipo" class="form-control">
+                <option value="">📋 Tipo de cambio</option>
+                <option value="Hardware">Hardware</option>
+                <option value="Software">Software</option>
+                <option value="Mantenimiento">Mantenimiento</option>
+                <option value="Incidencia">Incidencia</option>
+                <option value="Otro">Otro</option>
               </select>
+              <select id="h-estado" class="form-control">
+                <option value="">Estado</option>
+                <option value="Pendiente">Pendiente</option>
+                <option value="En Progreso">En Progreso</option>
+                <option value="Completado">Completado</option>
+                <option value="Anulado">Anulado</option>
+              </select>
+              <select id="h-prioridad" class="form-control">
+                <option value="">Prioridad</option>
+                <option value="Alta">🔴 Alta</option>
+                <option value="Media">🟡 Media</option>
+                <option value="Baja">🟢 Baja</option>
+              </select>
+              <input type="date" id="h-desde" class="form-control" title="Fecha desde">
+              <input type="date" id="h-hasta" class="form-control" title="Fecha hasta">
             </div>
-            <div class="form-group">
-              <label class="form-label">Prioridad</label>
-              <div class="prio-group">
-                <button type="button" class="prio-btn" id="n-pA" onclick="setNP('Alta')">🔴 Alta</button>
-                <button type="button" class="prio-btn sel-media" id="n-pM" onclick="setNP('Media')">🟡 Media</button>
-                <button type="button" class="prio-btn" id="n-pB" onclick="setNP('Baja')">🟢 Baja</button>
+            <div class="filter-actions-row">
+              <button class="btn btn-primary btn-sm" onclick="applyH()">🔍 Filtrar</button>
+              <button class="btn btn-secondary btn-sm" onclick="clearH()">✕ Limpiar</button>
+              <button class="btn btn-secondary btn-sm" onclick="exportarH()" title="Exportar a hoja">📤
+                Exportar</button>
+              <span class="records-count" id="hCount"></span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>PC</th>
+                    <th>Tipo / Subtipo</th>
+                    <th>Descripción</th>
+                    <th>Responsable</th>
+                    <th>Estado</th>
+                    <th>Prioridad</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="hBody">
+                  <tr>
+                    <td colspan="8" class="loading-cell">
+                      <div class="spinner"></div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="pagination" id="hPag" style="display:none">
+              <button class="btn btn-sm btn-secondary" id="hPrev" onclick="changeHP(-1)">← Anterior</button>
+              <span class="page-info" id="hPagInfo">Pág 1 / 1</span>
+              <button class="btn btn-sm btn-secondary" id="hNext" onclick="changeHP(1)">Siguiente →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ──── EQUIPOS ──── -->
+        <div id="view-equipos" class="view">
+          <div class="view-header">
+            <h2 class="view-heading">Catálogo de Equipos</h2>
+            <button class="btn btn-primary" onclick="abrirPanelPC()">🖥️ + Registrar PC</button>
+          </div>
+          <div class="card">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Equipo</th>
+                    <th>Tipo</th>
+                    <th>Marca / Modelo</th>
+                    <th>Usuario</th>
+                    <th>Área</th>
+                    <th>SO</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="eqBody">
+                  <tr>
+                    <td colspan="9" class="loading-cell">
+                      <div class="spinner"></div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ──── NUEVO REGISTRO ──── -->
+        <div id="view-nuevo" class="view">
+          <div class="card form-card">
+            <h2 class="card-title-h2">📝 Nuevo Registro de Cambio</h2>
+
+            <div class="form-section">
+              <div class="fsec-title">🖥️ Equipo y Fecha</div>
+              <div class="form-row form-row-3">
+                <div class="form-group fg-span2">
+                  <label class="form-label">PC / Equipo <span class="req">*</span></label>
+                  <select id="n-pc" class="form-control" onchange="onNPC()" required>
+                    <option value="">— Seleccionar equipo —</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Fecha del Evento <span class="req">*</span></label>
+                  <input type="date" id="n-fecha" class="form-control" required>
+                </div>
               </div>
-              <input type="hidden" id="n-prio" value="Media">
+              <div id="n-pcInfo" class="pc-info-bar" style="display:none"></div>
+            </div>
+
+            <div class="form-section">
+              <div class="fsec-title">📋 Clasificación</div>
+              <div class="form-row form-row-4">
+                <div class="form-group">
+                  <label class="form-label">Tipo <span class="req">*</span></label>
+                  <select id="n-tipo" class="form-control" onchange="onNTipo()" required>
+                    <option value="">— Seleccionar —</option>
+                    <option value="Hardware">🖥️ Hardware</option>
+                    <option value="Software">💿 Software</option>
+                    <option value="Mantenimiento">🧹 Mantenimiento</option>
+                    <option value="Incidencia">🚨 Incidencia</option>
+                    <option value="Otro">📝 Otro</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Subtipo</label>
+                  <select id="n-subtipo" class="form-control">
+                    <option value="">—</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Estado</label>
+                  <select id="n-estado" class="form-control">
+                    <option value="Pendiente">🟡 Pendiente</option>
+                    <option value="En Progreso">🔵 En Progreso</option>
+                    <option value="Completado">🟢 Completado</option>
+                    <option value="Anulado">⚫ Anulado</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Prioridad</label>
+                  <div class="prio-group">
+                    <button type="button" class="prio-btn" id="n-pA" onclick="setNP('Alta')">🔴 Alta</button>
+                    <button type="button" class="prio-btn sel-media" id="n-pM" onclick="setNP('Media')">🟡
+                      Media</button>
+                    <button type="button" class="prio-btn" id="n-pB" onclick="setNP('Baja')">🟢 Baja</button>
+                  </div>
+                  <input type="hidden" id="n-prio" value="Media">
+                </div>
+              </div>
+            </div>
+
+            <div class="form-section">
+              <div class="fsec-title">📄 Detalle</div>
+              <div class="form-row form-row-2">
+                <div class="form-group fg-span2">
+                  <label class="form-label">Descripción <span class="req">*</span></label>
+                  <textarea id="n-desc" class="form-control" rows="4"
+                    placeholder="Describe el cambio, actualización o incidencia realizada..." required></textarea>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Responsable / Técnico <span class="req">*</span></label>
+                  <input type="text" id="n-resp" class="form-control" placeholder="Nombre del técnico responsable"
+                    required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Notas adicionales</label>
+                  <textarea id="n-notas" class="form-control" rows="3"
+                    placeholder="Observaciones, materiales utilizados..."></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-footer">
+              <button class="btn btn-secondary" onclick="resetN()">🔄 Limpiar</button>
+              <button class="btn btn-primary btn-large" id="nSave" onclick="guardarN()">💾 Guardar Registro</button>
             </div>
           </div>
         </div>
 
-        <div class="form-section">
-          <div class="fsec-title">📄 Detalle</div>
-          <div class="form-row form-row-2">
-            <div class="form-group fg-span2">
-              <label class="form-label">Descripción <span class="req">*</span></label>
-              <textarea id="n-desc" class="form-control" rows="4" placeholder="Describe el cambio, actualización o incidencia realizada..." required></textarea>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Responsable / Técnico <span class="req">*</span></label>
-              <input type="text" id="n-resp" class="form-control" placeholder="Nombre del técnico responsable" required>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Notas adicionales</label>
-              <textarea id="n-notas" class="form-control" rows="3" placeholder="Observaciones, materiales utilizados..."></textarea>
-            </div>
-          </div>
-        </div>
+      </div><!-- /content -->
+    </div><!-- /main -->
+  </div><!-- /app -->
 
-        <div class="form-footer">
-          <button class="btn btn-secondary" onclick="resetN()">🔄 Limpiar</button>
-          <button class="btn btn-primary btn-large" id="nSave" onclick="guardarN()">💾 Guardar Registro</button>
-        </div>
-      </div>
-    </div>
-
-  </div><!-- /content -->
-</div><!-- /main -->
-</div><!-- /app -->
-
-<!-- ══════════════════════════════════════════════════
+  <!-- ══════════════════════════════════════════════════
      EDIT DRAWER
 ══════════════════════════════════════════════════ -->
-<div class="overlay" id="editOv" onclick="cerrarEdit()"></div>
-<aside class="drawer" id="editDr">
-  <div class="drawer-head">
-    <span class="drawer-title">✏️ Editar Registro</span>
-    <button class="drawer-x" onclick="cerrarEdit()">✕</button>
-  </div>
-  <div class="drawer-body" id="editBody"></div>
-  <div class="drawer-foot">
-    <button class="btn btn-secondary" onclick="cerrarEdit()">Cancelar</button>
-    <button class="btn btn-primary" id="editSave" onclick="guardarEdit()">💾 Actualizar</button>
-  </div>
-</aside>
+  <div class="overlay" id="editOv" onclick="cerrarEdit()"></div>
+  <aside class="drawer" id="editDr">
+    <div class="drawer-head">
+      <span class="drawer-title">✏️ Editar Registro</span>
+      <button class="drawer-x" onclick="cerrarEdit()">✕</button>
+    </div>
+    <div class="drawer-body" id="editBody"></div>
+    <div class="drawer-foot">
+      <button class="btn btn-secondary" onclick="cerrarEdit()">Cancelar</button>
+      <button class="btn btn-primary" id="editSave" onclick="guardarEdit()">💾 Actualizar</button>
+    </div>
+  </aside>
 
-<!-- ══════════════════════════════════════════════════
+  <!-- ══════════════════════════════════════════════════
      PC DRAWER
 ══════════════════════════════════════════════════ -->
-<div class="overlay" id="pcOv" onclick="cerrarPC()"></div>
-<aside class="drawer" id="pcDr">
-  <div class="drawer-head">
-    <span class="drawer-title">🖥️ Registrar Nuevo PC</span>
-    <button class="drawer-x" onclick="cerrarPC()">✕</button>
+  <div class="overlay" id="pcOv" onclick="cerrarPC()"></div>
+  <aside class="drawer" id="pcDr">
+    <div class="drawer-head">
+      <span class="drawer-title">🖥️ Registrar Nuevo PC</span>
+      <button class="drawer-x" onclick="cerrarPC()">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="form-group"><label class="form-label">Nombre del Equipo <span class="req">*</span></label>
+        <input type="text" id="pc-n" class="form-control" placeholder="Ej: DESKTOP-IT01">
+      </div>
+      <div class="form-row form-row-2">
+        <div class="form-group"><label class="form-label">Tipo</label>
+          <select id="pc-t" class="form-control">
+            <option value="Desktop">Desktop</option>
+            <option value="Laptop">Laptop</option>
+            <option value="Servidor">Servidor</option>
+            <option value="Workstation">Workstation</option>
+            <option value="Otro">Otro</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Serie</label>
+          <input type="text" id="pc-s" class="form-control" placeholder="SN-XXXXXXX">
+        </div>
+      </div>
+      <div class="form-row form-row-2">
+        <div class="form-group"><label class="form-label">Marca</label>
+          <input type="text" id="pc-m" class="form-control" placeholder="HP, Dell...">
+        </div>
+        <div class="form-group"><label class="form-label">Modelo</label>
+          <input type="text" id="pc-mo" class="form-control" placeholder="ProBook...">
+        </div>
+      </div>
+      <div class="form-row form-row-2">
+        <div class="form-group"><label class="form-label">IP</label>
+          <input type="text" id="pc-ip" class="form-control" placeholder="192.168.1.XX">
+        </div>
+        <div class="form-group"><label class="form-label">Sistema Operativo</label>
+          <input type="text" id="pc-so" class="form-control" placeholder="Windows 11 Pro">
+        </div>
+      </div>
+      <div class="form-row form-row-2">
+        <div class="form-group"><label class="form-label">Usuario Asignado</label>
+          <input type="text" id="pc-u" class="form-control" placeholder="Nombre del usuario">
+        </div>
+        <div class="form-group"><label class="form-label">Área</label>
+          <input type="text" id="pc-a" class="form-control" placeholder="IT, Ventas...">
+        </div>
+      </div>
+      <div class="form-row form-row-2">
+        <div class="form-group"><label class="form-label">Estado</label>
+          <select id="pc-e" class="form-control">
+            <option value="Activo">✅ Activo</option>
+            <option value="Mantenimiento">🔧 Mantenimiento</option>
+            <option value="Baja">❌ Baja</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Fecha de Alta</label>
+          <input type="date" id="pc-f" class="form-control">
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Notas</label>
+        <textarea id="pc-no" class="form-control" rows="2" placeholder="Información adicional..."></textarea>
+      </div>
+    </div>
+    <div class="drawer-foot">
+      <button class="btn btn-secondary" onclick="cerrarPC()">Cancelar</button>
+      <button class="btn btn-primary" id="pcSave" onclick="guardarPC()">💾 Registrar PC</button>
+    </div>
+  </aside>
+
+  <!-- TOASTS -->
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <!-- GLOBAL LOADER -->
+  <div class="loading-overlay" id="gLoader" style="display:none">
+    <div class="spinner-xl"></div>
   </div>
-  <div class="drawer-body">
-    <div class="form-group"><label class="form-label">Nombre del Equipo <span class="req">*</span></label>
-      <input type="text" id="pc-n" class="form-control" placeholder="Ej: DESKTOP-IT01"></div>
-    <div class="form-row form-row-2">
-      <div class="form-group"><label class="form-label">Tipo</label>
-        <select id="pc-t" class="form-control">
-          <option value="Desktop">Desktop</option><option value="Laptop">Laptop</option>
-          <option value="Servidor">Servidor</option><option value="Workstation">Workstation</option><option value="Otro">Otro</option>
-        </select></div>
-      <div class="form-group"><label class="form-label">Serie</label>
-        <input type="text" id="pc-s" class="form-control" placeholder="SN-XXXXXXX"></div>
-    </div>
-    <div class="form-row form-row-2">
-      <div class="form-group"><label class="form-label">Marca</label>
-        <input type="text" id="pc-m" class="form-control" placeholder="HP, Dell..."></div>
-      <div class="form-group"><label class="form-label">Modelo</label>
-        <input type="text" id="pc-mo" class="form-control" placeholder="ProBook..."></div>
-    </div>
-    <div class="form-row form-row-2">
-      <div class="form-group"><label class="form-label">IP</label>
-        <input type="text" id="pc-ip" class="form-control" placeholder="192.168.1.XX"></div>
-      <div class="form-group"><label class="form-label">Sistema Operativo</label>
-        <input type="text" id="pc-so" class="form-control" placeholder="Windows 11 Pro"></div>
-    </div>
-    <div class="form-row form-row-2">
-      <div class="form-group"><label class="form-label">Usuario Asignado</label>
-        <input type="text" id="pc-u" class="form-control" placeholder="Nombre del usuario"></div>
-      <div class="form-group"><label class="form-label">Área</label>
-        <input type="text" id="pc-a" class="form-control" placeholder="IT, Ventas..."></div>
-    </div>
-    <div class="form-row form-row-2">
-      <div class="form-group"><label class="form-label">Estado</label>
-        <select id="pc-e" class="form-control">
-          <option value="Activo">✅ Activo</option><option value="Mantenimiento">🔧 Mantenimiento</option><option value="Baja">❌ Baja</option>
-        </select></div>
-      <div class="form-group"><label class="form-label">Fecha de Alta</label>
-        <input type="date" id="pc-f" class="form-control"></div>
-    </div>
-    <div class="form-group"><label class="form-label">Notas</label>
-      <textarea id="pc-no" class="form-control" rows="2" placeholder="Información adicional..."></textarea></div>
-  </div>
-  <div class="drawer-foot">
-    <button class="btn btn-secondary" onclick="cerrarPC()">Cancelar</button>
-    <button class="btn btn-primary" id="pcSave" onclick="guardarPC()">💾 Registrar PC</button>
-  </div>
-</aside>
 
-<!-- TOASTS -->
-<div class="toast-wrap" id="toastWrap"></div>
+  <script>
+    // ══════════════════════════════════════════════════════════════
+    // STATE
+    // ══════════════════════════════════════════════════════════════
+    const S = {
+      view: 'dashboard', hPage: 1, hTotP: 1, hTot: 0,
+      editId: null, pcList: [], debT: null,
+    };
+    const SUBS = {
+      Hardware: ['RAM', 'Disco', 'CPU', 'GPU', 'Fuente', 'Teclado', 'Monitor', 'Red', 'Otro'],
+      Software: ['Windows', 'Antivirus', 'Office', 'Drivers', 'Aplicación', 'Otro'],
+      Mantenimiento: ['Limpieza', 'Diagnóstico', 'Backup', 'Configuración', 'Otro'],
+      Incidencia: ['Error', 'Falla', 'Lentitud', 'Pérdida de datos', 'Otro'],
+      Otro: ['General'],
+    };
+    const TITLES = {
+      dashboard: '📊 Dashboard', historial: '📋 Historial de Cambios',
+      equipos: '🖥️ Equipos', nuevo: '➕ Nuevo Registro',
+    };
 
-<!-- GLOBAL LOADER -->
-<div class="loading-overlay" id="gLoader" style="display:none">
-  <div class="spinner-xl"></div>
-</div>
+    // ══════════════════════════════════════════════════════════════
+    // INIT
+    // ══════════════════════════════════════════════════════════════
+    window.addEventListener('load', () => {
+      document.getElementById('n-fecha').value = todayISO();
+      document.getElementById('pc-f').value = todayISO();
 
-<script>
-// ══════════════════════════════════════════════════════════════
-// STATE
-// ══════════════════════════════════════════════════════════════
-const S = {
-  view:'dashboard', hPage:1, hTotP:1, hTot:0,
-  editId:null, pcList:[], debT:null,
-};
-const SUBS = {
-  Hardware:['RAM','Disco','CPU','GPU','Fuente','Teclado','Monitor','Red','Otro'],
-  Software:['Windows','Antivirus','Office','Drivers','Aplicación','Otro'],
-  Mantenimiento:['Limpieza','Diagnóstico','Backup','Configuración','Otro'],
-  Incidencia:['Error','Falla','Lentitud','Pérdida de datos','Otro'],
-  Otro:['General'],
-};
-const TITLES = {
-  dashboard:'📊 Dashboard',historial:'📋 Historial de Cambios',
-  equipos:'🖥️ Equipos',nuevo:'➕ Nuevo Registro',
-};
+      // User info
+      google.script.run
+        .withSuccessHandler(r => {
+          if (!r.success) return;
+          document.getElementById('uName').textContent = r.data.name;
+          document.getElementById('uEmail').textContent = r.data.email;
+          document.getElementById('userAv').textContent = r.data.avatar;
+        })
+        .ctrl_getUserInfo();
 
-// ══════════════════════════════════════════════════════════════
-// INIT
-// ══════════════════════════════════════════════════════════════
-window.addEventListener('load', () => {
-  document.getElementById('n-fecha').value = todayISO();
-  document.getElementById('pc-f').value    = todayISO();
-
-  // User info
-  google.script.run
-    .withSuccessHandler(r => {
-      if(!r.success) return;
-      document.getElementById('uName').textContent  = r.data.name;
-      document.getElementById('uEmail').textContent = r.data.email;
-      document.getElementById('userAv').textContent = r.data.avatar;
-    })
-    .ctrl_getUserInfo();
-
-  loadPCOpts();
-  navigate('dashboard');
-});
-
-// ══════════════════════════════════════════════════════════════
-// NAVIGATION
-// ══════════════════════════════════════════════════════════════
-function navigate(view) {
-  S.view = view;
-  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-  document.getElementById(`view-${view}`).classList.add('active');
-  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-  const ni = document.querySelector(`.nav-item[data-view="${view}"]`);
-  if(ni) ni.classList.add('active');
-  document.getElementById('pageTitle').textContent = TITLES[view] || view;
-  if(window.innerWidth < 768) document.getElementById('sidebar').classList.remove('open');
-  switch(view){
-    case 'dashboard': loadDash();   break;
-    case 'historial': loadH();      break;
-    case 'equipos'  : loadEq();     break;
-    case 'nuevo'    : resetN();     break;
-  }
-}
-function toggleSb() { document.getElementById('sidebar').classList.toggle('open'); }
-
-// ══════════════════════════════════════════════════════════════
-// PC OPTIONS (shared)
-// ══════════════════════════════════════════════════════════════
-function loadPCOpts() {
-  google.script.run
-    .withSuccessHandler(r => {
-      if(!r.success) return;
-      const pcs = Array.isArray(r.data) ? r.data : [];
-      S.pcList = pcs;
-      _fillPCSels(pcs);
-    })
-    .ctrl_getPCsDropdown();
-}
-
-function _fillPCSels(pcs) {
-  ['h-pc','n-pc'].forEach(id => {
-    const sel = document.getElementById(id);
-    const val = sel.value;
-    while(sel.options.length > 1) sel.remove(1);
-    pcs.forEach(pc => {
-      const o = document.createElement('option');
-      o.value = pc.pcId; o.textContent = pc.label;
-      o.dataset.usuario = pc.usuario||''; o.dataset.area = pc.area||'';
-      sel.appendChild(o);
+      loadPCOpts();
+      navigate('dashboard');
     });
-    sel.value = val;
-  });
-}
 
-// ══════════════════════════════════════════════════════════════
-// DASHBOARD
-// ══════════════════════════════════════════════════════════════
-function loadDash() {
-  google.script.run
-    .withSuccessHandler(r => {
-      if(!r.success) return;
-      const s = r.data;
-      document.getElementById('dashStats').innerHTML = `
-        <div class="stat-card"><div class="stat-val">${s.total||0}</div><div class="stat-lbl">Total</div></div>
-        <div class="stat-card"><div class="stat-val">${s.esteMes||0}</div><div class="stat-lbl">Este Mes</div></div>
-        <div class="stat-card c-warn"><div class="stat-val">${s.pendientes||0}</div><div class="stat-lbl">Pendientes</div></div>
-        <div class="stat-card c-info"><div class="stat-val">${s.enProgreso||0}</div><div class="stat-lbl">En Progreso</div></div>
-        <div class="stat-card c-ok"><div class="stat-val">${s.completados||0}</div><div class="stat-lbl">Completados</div></div>
-        <div class="stat-card c-danger"><div class="stat-val">${s.altaPrioridad||0}</div><div class="stat-lbl">Alta Prior.</div></div>
+    // ══════════════════════════════════════════════════════════════
+    // NAVIGATION
+    // ══════════════════════════════════════════════════════════════
+    function navigate(view) {
+      S.view = view;
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(`view-${view}`).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      const ni = document.querySelector(`.nav-item[data-view="${view}"]`);
+      if (ni) ni.classList.add('active');
+      document.getElementById('pageTitle').textContent = TITLES[view] || view;
+      if (window.innerWidth < 768) document.getElementById('sidebar').classList.remove('open');
+      switch (view) {
+        case 'dashboard': loadDash(); break;
+        case 'historial': loadH(); break;
+        case 'equipos': loadEq(); break;
+        case 'nuevo': resetN(); break;
+      }
+    }
+    function toggleSb() { document.getElementById('sidebar').classList.toggle('open'); }
+
+    // ══════════════════════════════════════════════════════════════
+    // PC OPTIONS (shared)
+    // ══════════════════════════════════════════════════════════════
+    function loadPCOpts() {
+      google.script.run
+        .withSuccessHandler(r => {
+          if (!r.success) return;
+          const pcs = Array.isArray(r.data) ? r.data : [];
+          S.pcList = pcs;
+          _fillPCSels(pcs);
+        })
+        .ctrl_getPCsDropdown();
+    }
+
+    function _fillPCSels(pcs) {
+      ['h-pc', 'n-pc'].forEach(id => {
+        const sel = document.getElementById(id);
+        const val = sel.value;
+        while (sel.options.length > 1) sel.remove(1);
+        pcs.forEach(pc => {
+          const o = document.createElement('option');
+          o.value = pc.pcId; o.textContent = pc.label;
+          o.dataset.usuario = pc.usuario || ''; o.dataset.area = pc.area || '';
+          sel.appendChild(o);
+        });
+        sel.value = val;
+      });
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    // DASHBOARD
+    // ══════════════════════════════════════════════════════════════
+    function loadDash() {
+      google.script.run
+        .withSuccessHandler(r => {
+          if (!r.success) return;
+          const s = r.data;
+          document.getElementById('dashStats').innerHTML = `
+        <div class="stat-card"><div class="stat-val">${s.total || 0}</div><div class="stat-lbl">Total</div></div>
+        <div class="stat-card"><div class="stat-val">${s.esteMes || 0}</div><div class="stat-lbl">Este Mes</div></div>
+        <div class="stat-card c-warn"><div class="stat-val">${s.pendientes || 0}</div><div class="stat-lbl">Pendientes</div></div>
+        <div class="stat-card c-info"><div class="stat-val">${s.enProgreso || 0}</div><div class="stat-lbl">En Progreso</div></div>
+        <div class="stat-card c-ok"><div class="stat-val">${s.completados || 0}</div><div class="stat-lbl">Completados</div></div>
+        <div class="stat-card c-danger"><div class="stat-val">${s.altaPrioridad || 0}</div><div class="stat-lbl">Alta Prior.</div></div>
       `;
-      renderBars('chartTipo',  s.porTipo  || {});
-      renderBars('chartEstado',s.porEstado|| {});
-    })
-    .ctrl_getEstadisticas();
+          renderBars('chartTipo', s.porTipo || {});
+          renderBars('chartEstado', s.porEstado || {});
+        })
+        .ctrl_getEstadisticas();
 
-  google.script.run
-    .withSuccessHandler(r => {
-      if(!r.success) return;
-      document.getElementById('dashRecent').innerHTML = miniTable(r.data.records||[]);
-    })
-    .withFailureHandler(err=>{ document.getElementById('dashRecent').innerHTML='<p class="empty-msg">❌ Error al cargar actividad reciente</p>'; console.error('[dashRecent]',err); })
-    .ctrl_listarHistorial({}, 1, 10);
-}
+      google.script.run
+        .withSuccessHandler(r => {
+          if (!r.success) return;
+          document.getElementById('dashRecent').innerHTML = miniTable(r.data.records || []);
+        })
+        .withFailureHandler(err => { document.getElementById('dashRecent').innerHTML = '<p class="empty-msg">❌ Error al cargar actividad reciente</p>'; console.error('[dashRecent]', err); })
+        .ctrl_listarHistorial({}, 1, 10);
+    }
 
-function renderBars(id, data) {
-  const el = document.getElementById(id);
-  const entries = Object.entries(data).sort((a,b)=>b[1]-a[1]);
-  const max = entries.length ? entries[0][1] : 1;
-  el.innerHTML = entries.length ? entries.map(([k,v]) => `
+    function renderBars(id, data) {
+      const el = document.getElementById(id);
+      const entries = Object.entries(data).sort((a, b) => b[1] - a[1]);
+      const max = entries.length ? entries[0][1] : 1;
+      el.innerHTML = entries.length ? entries.map(([k, v]) => `
     <div class="bar-item">
       <span class="bar-label" title="${esc(k)}">${esc(k)}</span>
-      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(v/max*100)}%"></div></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(v / max * 100)}%"></div></div>
       <span class="bar-val">${v}</span>
     </div>`).join('') : '<p class="empty-msg">Sin datos aún</p>';
-}
+    }
 
-function miniTable(records) {
-  if(!records||!records.length) return '<p class="empty-msg">Sin registros recientes</p>';
-  return `<table class="data-table mini-table">
+    function miniTable(records) {
+      if (!records || !records.length) return '<p class="empty-msg">Sin registros recientes</p>';
+      return `<table class="data-table mini-table">
     <thead><tr><th>Fecha</th><th>PC</th><th>Tipo</th><th>Descripción</th><th>Estado</th></tr></thead>
-    <tbody>${records.map(r=>`<tr>
+    <tbody>${records.map(r => `<tr>
       <td class="nowrap">${fDate(r.fechaEvento)}</td>
-      <td><strong>${esc(r.pcNombre||r.pcId||'—')}</strong></td>
-      <td>${esc(r.tipoCambio||'—')}</td>
-      <td class="desc-cell">${esc(trunc(r.descripcion||'',70))}</td>
+      <td><strong>${esc(r.pcNombre || r.pcId || '—')}</strong></td>
+      <td>${esc(r.tipoCambio || '—')}</td>
+      <td class="desc-cell">${esc(trunc(r.descripcion || '', 70))}</td>
       <td>${bEst(r.estado)}</td>
     </tr>`).join('')}</tbody></table>`;
-}
+    }
 
-// ══════════════════════════════════════════════════════════════
-// HISTORIAL
-// ══════════════════════════════════════════════════════════════
-function loadH() {
-  document.getElementById('hBody').innerHTML = `<tr><td colspan="8" class="loading-cell"><div class="spinner"></div> Cargando...</td></tr>`;
-  google.script.run
-    .withSuccessHandler(r => {
-      if(!r.success){ showToast(r.message,'error'); return; }
-      const {records,total,page,totalPages} = r.data;
-      S.hPage=page; S.hTotP=totalPages; S.hTot=total;
-      document.getElementById('hCount').textContent = `${total} registro${total!==1?'s':''}`;
-      renderHTable(records);
-      renderHPag(page,totalPages);
-    })
-    .withFailureHandler(err=>{
-      document.getElementById('hBody').innerHTML=`<tr><td colspan="8" class="empty-cell">❌ Error al cargar historial. Verifica que el sistema esté inicializado.</td></tr>`;
-      showToast('Error al cargar historial','error');
-      console.error('[loadH]', err);
-    })
-    .ctrl_listarHistorial(getHFilters(), S.hPage, 20);
-}
+    // ══════════════════════════════════════════════════════════════
+    // HISTORIAL
+    // ══════════════════════════════════════════════════════════════
+    function loadH() {
+      document.getElementById('hBody').innerHTML = `<tr><td colspan="8" class="loading-cell"><div class="spinner"></div> Cargando...</td></tr>`;
+      google.script.run
+        .withSuccessHandler(r => {
+          if (!r.success) { showToast(r.message, 'error'); return; }
+          const { records, total, page, totalPages } = r.data;
+          S.hPage = page; S.hTotP = totalPages; S.hTot = total;
+          document.getElementById('hCount').textContent = `${total} registro${total !== 1 ? 's' : ''}`;
+          renderHTable(records);
+          renderHPag(page, totalPages);
+        })
+        .withFailureHandler(err => {
+          document.getElementById('hBody').innerHTML = `<tr><td colspan="8" class="empty-cell">❌ Error al cargar historial. Verifica que el sistema esté inicializado.</td></tr>`;
+          showToast('Error al cargar historial', 'error');
+          console.error('[loadH]', err);
+        })
+        .ctrl_listarHistorial(getHFilters(), S.hPage, 20);
+    }
 
-function getHFilters() {
-  return {
-    texto     :document.getElementById('h-text').value.trim()||undefined,
-    pcId      :document.getElementById('h-pc').value||undefined,
-    tipoCambio:document.getElementById('h-tipo').value||undefined,
-    estado    :document.getElementById('h-estado').value||undefined,
-    prioridad :document.getElementById('h-prioridad').value||undefined,
-    fechaDesde:document.getElementById('h-desde').value||undefined,
-    fechaHasta:document.getElementById('h-hasta').value||undefined,
-  };
-}
+    function getHFilters() {
+      return {
+        texto: document.getElementById('h-text').value.trim() || undefined,
+        pcId: document.getElementById('h-pc').value || undefined,
+        tipoCambio: document.getElementById('h-tipo').value || undefined,
+        estado: document.getElementById('h-estado').value || undefined,
+        prioridad: document.getElementById('h-prioridad').value || undefined,
+        fechaDesde: document.getElementById('h-desde').value || undefined,
+        fechaHasta: document.getElementById('h-hasta').value || undefined,
+      };
+    }
 
-function renderHTable(records) {
-  const tb = document.getElementById('hBody');
-  if(!records||!records.length){
-    tb.innerHTML=`<tr><td colspan="8" class="empty-cell">📭 Sin registros que coincidan</td></tr>`;
-    return;
-  }
-  tb.innerHTML = records.map(r=>`
-    <tr class="row-prio-${(r.prioridad||'baja').toLowerCase()}">
+    function renderHTable(records) {
+      const tb = document.getElementById('hBody');
+      if (!records || !records.length) {
+        tb.innerHTML = `<tr><td colspan="8" class="empty-cell">📭 Sin registros que coincidan</td></tr>`;
+        return;
+      }
+      tb.innerHTML = records.map(r => `
+    <tr class="row-prio-${(r.prioridad || 'baja').toLowerCase()}">
       <td class="nowrap">${fDate(r.fechaEvento)}</td>
-      <td><strong>${esc(r.pcNombre||r.pcId||'—')}</strong><br><small class="text-muted">${esc(r.usuarioPC||'')}</small></td>
-      <td>${esc(r.tipoCambio||'—')}<br><small class="text-muted">${esc(r.subtipo||'')}</small></td>
-      <td class="desc-cell" title="${esc(r.descripcion||'')}">${esc(trunc(r.descripcion||'',75))}</td>
-      <td>${esc(r.responsable||'—')}</td>
+      <td><strong>${esc(r.pcNombre || r.pcId || '—')}</strong><br><small class="text-muted">${esc(r.usuarioPC || '')}</small></td>
+      <td>${esc(r.tipoCambio || '—')}<br><small class="text-muted">${esc(r.subtipo || '')}</small></td>
+      <td class="desc-cell" title="${esc(r.descripcion || '')}">${esc(trunc(r.descripcion || '', 75))}</td>
+      <td>${esc(r.responsable || '—')}</td>
       <td>${bEst(r.estado)}</td>
       <td>${bPrio(r.prioridad)}</td>
       <td class="actions-cell">
@@ -894,211 +1724,212 @@ function renderHTable(records) {
         <button class="btn-icon danger" onclick="confirmarDel('${r.id}')" title="Eliminar">🗑️</button>
       </td>
     </tr>`).join('');
-}
+    }
 
-function renderHPag(page, total) {
-  const pag = document.getElementById('hPag');
-  pag.style.display = total>1 ? 'flex' : 'none';
-  document.getElementById('hPagInfo').textContent = `Pág ${page} / ${total}`;
-  document.getElementById('hPrev').disabled = page<=1;
-  document.getElementById('hNext').disabled = page>=total;
-}
+    function renderHPag(page, total) {
+      const pag = document.getElementById('hPag');
+      pag.style.display = total > 1 ? 'flex' : 'none';
+      document.getElementById('hPagInfo').textContent = `Pág ${page} / ${total}`;
+      document.getElementById('hPrev').disabled = page <= 1;
+      document.getElementById('hNext').disabled = page >= total;
+    }
 
-function applyH(){ S.hPage=1; loadH(); }
-function clearH(){
-  ['h-text','h-pc','h-tipo','h-estado','h-prioridad','h-desde','h-hasta'].forEach(id=>document.getElementById(id).value='');
-  applyH();
-}
-function changeHP(d){ S.hPage=Math.max(1,Math.min(S.hTotP,S.hPage+d)); loadH(); }
-function debH(){ clearTimeout(S.debT); S.debT=setTimeout(()=>{S.hPage=1;loadH();},500); }
-function exportarH(){
-  showLoader();
-  google.script.run
-    .withSuccessHandler(r=>{hideLoader();showToast(r.message,r.success?'success':'error');})
-    .withFailureHandler(()=>{hideLoader();showToast('Error al exportar','error');})
-    .ctrl_exportarReporte(getHFilters());
-}
+    function applyH() { S.hPage = 1; loadH(); }
+    function clearH() {
+      ['h-text', 'h-pc', 'h-tipo', 'h-estado', 'h-prioridad', 'h-desde', 'h-hasta'].forEach(id => document.getElementById(id).value = '');
+      applyH();
+    }
+    function changeHP(d) { S.hPage = Math.max(1, Math.min(S.hTotP, S.hPage + d)); loadH(); }
+    function debH() { clearTimeout(S.debT); S.debT = setTimeout(() => { S.hPage = 1; loadH(); }, 500); }
+    function exportarH() {
+      showLoader();
+      google.script.run
+        .withSuccessHandler(r => { hideLoader(); showToast(r.message, r.success ? 'success' : 'error'); })
+        .withFailureHandler(() => { hideLoader(); showToast('Error al exportar', 'error'); })
+        .ctrl_exportarReporte(getHFilters());
+    }
 
-// ══════════════════════════════════════════════════════════════
-// EQUIPOS
-// ══════════════════════════════════════════════════════════════
-function loadEq(){
-  document.getElementById('eqBody').innerHTML=`<tr><td colspan="9" class="loading-cell"><div class="spinner"></div> Cargando...</td></tr>`;
-  google.script.run
-    .withSuccessHandler(r=>{
-      if(!r.success){
-        document.getElementById('eqBody').innerHTML=`<tr><td colspan="9" class="empty-cell">❌ ${esc(r.message)}</td></tr>`;
-        showToast(r.message,'error');
+    // ══════════════════════════════════════════════════════════════
+    // EQUIPOS
+    // ══════════════════════════════════════════════════════════════
+    function loadEq() {
+      document.getElementById('eqBody').innerHTML = `<tr><td colspan="9" class="loading-cell"><div class="spinner"></div> Cargando...</td></tr>`;
+      google.script.run
+        .withSuccessHandler(r => {
+          if (!r.success) {
+            document.getElementById('eqBody').innerHTML = `<tr><td colspan="9" class="empty-cell">❌ ${esc(r.message)}</td></tr>`;
+            showToast(r.message, 'error');
+            return;
+          }
+          renderEqTable(r.data);
+        })
+        .withFailureHandler(err => {
+          document.getElementById('eqBody').innerHTML = `<tr><td colspan="9" class="empty-cell">❌ Error al cargar equipos. Verifica que el sistema esté inicializado.</td></tr>`;
+          showToast('Error al cargar equipos', 'error');
+          console.error('[loadEq]', err);
+        })
+        .ctrl_listarPCsCompleto();   // ← Usamos la nueva función plana
+    }
+
+
+
+    function renderEqTable(pcs) {
+      const tb = document.getElementById('eqBody');
+      if (!pcs || !pcs.length) {
+        tb.innerHTML = `<tr><td colspan="9" class="empty-cell">📭 Sin equipos registrados — usa el botón "Registrar PC"</td></tr>`;
         return;
       }
-      renderEqTable(r.data);
-    })
-    .withFailureHandler(err=>{
-      document.getElementById('eqBody').innerHTML=`<tr><td colspan="9" class="empty-cell">❌ Error al cargar equipos. Verifica que el sistema esté inicializado.</td></tr>`;
-      showToast('Error al cargar equipos','error');
-      console.error('[loadEq]', err);
-    })
-    .ctrl_listarPCsCompleto();   // ← devuelve objetos planos, sin Date objects
-}
-
-
-function renderEqTable(pcs){
-  const tb=document.getElementById('eqBody');
-  if(!pcs||!pcs.length){
-    tb.innerHTML=`<tr><td colspan="9" class="empty-cell">📭 Sin equipos registrados — usa el botón "Registrar PC"</td></tr>`;
-    return;
-  }
-  tb.innerHTML=pcs.map(p=>`<tr>
-    <td class="monospace">${esc(p.pcId||'—')}</td>
-    <td><strong>${esc(p.nombreEquipo||'—')}</strong></td>
-    <td>${esc(p.tipo||'—')}</td>
-    <td>${esc(p.marca||'')} ${esc(p.modelo||'')}</td>
-    <td>${esc(p.usuarioAsignado||'—')}</td>
-    <td>${esc(p.area||'—')}</td>
-    <td><small>${esc(p.so||'—')}</small></td>
+      tb.innerHTML = pcs.map(p => `<tr>
+    <td class="monospace">${esc(p.pcId || '—')}</td>
+    <td><strong>${esc(p.nombreEquipo || '—')}</strong></td>
+    <td>${esc(p.tipo || '—')}</td>
+    <td>${esc(p.marca || '')} ${esc(p.modelo || '')}</td>
+    <td>${esc(p.usuarioAsignado || '—')}</td>
+    <td>${esc(p.area || '—')}</td>
+    <td><small>${esc(p.so || '—')}</small></td>
     <td>${bEstPC(p.estado)}</td>
     <td class="actions-cell">
       <button class="btn btn-sm btn-secondary" onclick="filtrarPorPC('${p.pcId}')">📋 Historial</button>
     </td>
   </tr>`).join('');
-}
+    }
 
-function filtrarPorPC(pcId){
-  document.getElementById('h-pc').value = pcId;
-  S.hPage=1; navigate('historial');
-}
-function abrirPanelPC(){
-  document.getElementById('pcOv').classList.add('active');
-  document.getElementById('pcDr').classList.add('open');
-}
-function cerrarPC(){
-  document.getElementById('pcOv').classList.remove('active');
-  document.getElementById('pcDr').classList.remove('open');
-}
-function guardarPC(){
-  const nombre=document.getElementById('pc-n').value.trim();
-  if(!nombre){showToast('El nombre del equipo es obligatorio','error');return;}
-  const btn=document.getElementById('pcSave');
-  btn.disabled=true; btn.innerHTML='<span class="spinner-sm"></span> Guardando...';
-  const data={
-    nombreEquipo:nombre,tipo:document.getElementById('pc-t').value,
-    serial:document.getElementById('pc-s').value.trim(),
-    marca:document.getElementById('pc-m').value.trim(),
-    modelo:document.getElementById('pc-mo').value.trim(),
-    ip:document.getElementById('pc-ip').value.trim(),
-    so:document.getElementById('pc-so').value.trim(),
-    usuarioAsignado:document.getElementById('pc-u').value.trim(),
-    area:document.getElementById('pc-a').value.trim(),
-    estado:document.getElementById('pc-e').value,
-    fechaAlta:document.getElementById('pc-f').value,
-    notas:document.getElementById('pc-no').value.trim(),
-  };
-  google.script.run
-    .withSuccessHandler(r=>{
-      btn.disabled=false; btn.innerHTML='💾 Registrar PC';
-      if(r.success){
-        showToast(`PC "${nombre}" registrado`, 'success');
-        cerrarPC();
-        loadPCOpts();
-        loadEq();
-        // Limpiar
-        ['pc-n','pc-s','pc-m','pc-mo','pc-ip','pc-so','pc-u','pc-a','pc-no'].forEach(id=>document.getElementById(id).value='');
-        document.getElementById('pc-t').value='Desktop';
-        document.getElementById('pc-e').value='Activo';
-      } else { showToast(r.message,'error'); }
-    })
-    .withFailureHandler(()=>{btn.disabled=false;btn.innerHTML='💾 Registrar PC';showToast('Error al registrar','error');})
-    .ctrl_registrarPC(data);
-}
+    function filtrarPorPC(pcId) {
+      document.getElementById('h-pc').value = pcId;
+      S.hPage = 1; navigate('historial');
+    }
+    function abrirPanelPC() {
+      document.getElementById('pcOv').classList.add('active');
+      document.getElementById('pcDr').classList.add('open');
+    }
+    function cerrarPC() {
+      document.getElementById('pcOv').classList.remove('active');
+      document.getElementById('pcDr').classList.remove('open');
+    }
+    function guardarPC() {
+      const nombre = document.getElementById('pc-n').value.trim();
+      if (!nombre) { showToast('El nombre del equipo es obligatorio', 'error'); return; }
+      const btn = document.getElementById('pcSave');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner-sm"></span> Guardando...';
+      const data = {
+        nombreEquipo: nombre, tipo: document.getElementById('pc-t').value,
+        serial: document.getElementById('pc-s').value.trim(),
+        marca: document.getElementById('pc-m').value.trim(),
+        modelo: document.getElementById('pc-mo').value.trim(),
+        ip: document.getElementById('pc-ip').value.trim(),
+        so: document.getElementById('pc-so').value.trim(),
+        usuarioAsignado: document.getElementById('pc-u').value.trim(),
+        area: document.getElementById('pc-a').value.trim(),
+        estado: document.getElementById('pc-e').value,
+        fechaAlta: document.getElementById('pc-f').value,
+        notas: document.getElementById('pc-no').value.trim(),
+      };
+      google.script.run
+        .withSuccessHandler(r => {
+          btn.disabled = false; btn.innerHTML = '💾 Registrar PC';
+          if (r.success) {
+            showToast(`PC "${nombre}" registrado`, 'success');
+            cerrarPC();
+            loadPCOpts();
+            loadEq();
+            // Limpiar
+            ['pc-n', 'pc-s', 'pc-m', 'pc-mo', 'pc-ip', 'pc-so', 'pc-u', 'pc-a', 'pc-no'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('pc-t').value = 'Desktop';
+            document.getElementById('pc-e').value = 'Activo';
+          } else { showToast(r.message, 'error'); }
+        })
+        .withFailureHandler(() => { btn.disabled = false; btn.innerHTML = '💾 Registrar PC'; showToast('Error al registrar', 'error'); })
+        .ctrl_registrarPC(data);
+    }
 
-// ══════════════════════════════════════════════════════════════
-// NUEVO REGISTRO
-// ══════════════════════════════════════════════════════════════
-function onNPC(){
-  const sel=document.getElementById('n-pc');
-  const opt=sel.options[sel.selectedIndex];
-  const info=document.getElementById('n-pcInfo');
-  if(sel.value){
-    info.innerHTML=`<span>👤 ${esc(opt.dataset.usuario||'Sin usuario')}</span><span>🏢 ${esc(opt.dataset.area||'Sin área')}</span>`;
-    info.style.display='flex';
-  } else { info.style.display='none'; }
-}
-function onNTipo(){
-  const tipo=document.getElementById('n-tipo').value;
-  const sel=document.getElementById('n-subtipo');
-  sel.innerHTML='<option value="">—</option>'+(SUBS[tipo]||[]).map(s=>`<option value="${s}">${s}</option>`).join('');
-}
-function setNP(v){
-  ['Alta','Media','Baja'].forEach(p=>{
-    document.getElementById(`n-p${p[0]}`).className=`prio-btn${v===p?` sel-${p.toLowerCase()}`:''}`;
-  });
-  document.getElementById('n-prio').value=v;
-}
-function guardarN(){
-  const pc=document.getElementById('n-pc').value,
-        fe=document.getElementById('n-fecha').value,
-        ti=document.getElementById('n-tipo').value,
-        de=document.getElementById('n-desc').value.trim(),
-        re=document.getElementById('n-resp').value.trim();
-  if(!pc||!fe||!ti||!de||!re){showToast('Completa todos los campos obligatorios (*)','error');return;}
-  const btn=document.getElementById('nSave');
-  btn.disabled=true; btn.innerHTML='<span class="spinner-sm"></span> Guardando...';
-  const data={
-    pcId:pc,fechaEvento:fe,tipoCambio:ti,
-    subtipo:document.getElementById('n-subtipo').value,
-    estado:document.getElementById('n-estado').value,
-    descripcion:de,responsable:re,
-    prioridad:document.getElementById('n-prio').value,
-    notas:document.getElementById('n-notas').value.trim(),
-  };
-  google.script.run
-    .withSuccessHandler(r=>{
-      btn.disabled=false; btn.innerHTML='💾 Guardar Registro';
-      if(r.success){
-        showToast(r.message,'success');
-        resetN();
-        setTimeout(()=>navigate('historial'),800);
-      } else { showToast(r.message,'error'); }
-    })
-    .withFailureHandler(()=>{btn.disabled=false;btn.innerHTML='💾 Guardar Registro';showToast('Error inesperado','error');})
-    .ctrl_registrarCambio(data);
-}
-function resetN(){
-  ['n-pc','n-tipo','n-subtipo','n-estado'].forEach(id=>document.getElementById(id).value='');
-  ['n-desc','n-resp','n-notas'].forEach(id=>document.getElementById(id).value='');
-  document.getElementById('n-fecha').value=todayISO();
-  document.getElementById('n-pcInfo').style.display='none';
-  document.getElementById('n-subtipo').innerHTML='<option value="">—</option>';
-  setNP('Media');
-  const btn=document.getElementById('nSave');
-  btn.disabled=false; btn.innerHTML='💾 Guardar Registro';
-}
+    // ══════════════════════════════════════════════════════════════
+    // NUEVO REGISTRO
+    // ══════════════════════════════════════════════════════════════
+    function onNPC() {
+      const sel = document.getElementById('n-pc');
+      const opt = sel.options[sel.selectedIndex];
+      const info = document.getElementById('n-pcInfo');
+      if (sel.value) {
+        info.innerHTML = `<span>👤 ${esc(opt.dataset.usuario || 'Sin usuario')}</span><span>🏢 ${esc(opt.dataset.area || 'Sin área')}</span>`;
+        info.style.display = 'flex';
+      } else { info.style.display = 'none'; }
+    }
+    function onNTipo() {
+      const tipo = document.getElementById('n-tipo').value;
+      const sel = document.getElementById('n-subtipo');
+      sel.innerHTML = '<option value="">—</option>' + (SUBS[tipo] || []).map(s => `<option value="${s}">${s}</option>`).join('');
+    }
+    function setNP(v) {
+      ['Alta', 'Media', 'Baja'].forEach(p => {
+        document.getElementById(`n-p${p[0]}`).className = `prio-btn${v === p ? ` sel-${p.toLowerCase()}` : ''}`;
+      });
+      document.getElementById('n-prio').value = v;
+    }
+    function guardarN() {
+      const pc = document.getElementById('n-pc').value,
+        fe = document.getElementById('n-fecha').value,
+        ti = document.getElementById('n-tipo').value,
+        de = document.getElementById('n-desc').value.trim(),
+        re = document.getElementById('n-resp').value.trim();
+      if (!pc || !fe || !ti || !de || !re) { showToast('Completa todos los campos obligatorios (*)', 'error'); return; }
+      const btn = document.getElementById('nSave');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner-sm"></span> Guardando...';
+      const data = {
+        pcId: pc, fechaEvento: fe, tipoCambio: ti,
+        subtipo: document.getElementById('n-subtipo').value,
+        estado: document.getElementById('n-estado').value,
+        descripcion: de, responsable: re,
+        prioridad: document.getElementById('n-prio').value,
+        notas: document.getElementById('n-notas').value.trim(),
+      };
+      google.script.run
+        .withSuccessHandler(r => {
+          btn.disabled = false; btn.innerHTML = '💾 Guardar Registro';
+          if (r.success) {
+            showToast(r.message, 'success');
+            resetN();
+            setTimeout(() => navigate('historial'), 800);
+          } else { showToast(r.message, 'error'); }
+        })
+        .withFailureHandler(() => { btn.disabled = false; btn.innerHTML = '💾 Guardar Registro'; showToast('Error inesperado', 'error'); })
+        .ctrl_registrarCambio(data);
+    }
+    function resetN() {
+      ['n-pc', 'n-tipo', 'n-subtipo', 'n-estado'].forEach(id => document.getElementById(id).value = '');
+      ['n-desc', 'n-resp', 'n-notas'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('n-fecha').value = todayISO();
+      document.getElementById('n-pcInfo').style.display = 'none';
+      document.getElementById('n-subtipo').innerHTML = '<option value="">—</option>';
+      setNP('Media');
+      const btn = document.getElementById('nSave');
+      btn.disabled = false; btn.innerHTML = '💾 Guardar Registro';
+    }
 
-// ══════════════════════════════════════════════════════════════
-// EDIT DRAWER
-// ══════════════════════════════════════════════════════════════
-function abrirEdit(id){
-  S.editId=id;
-  document.getElementById('editBody').innerHTML='<div class="drawer-loading"><div class="spinner"></div> Cargando...</div>';
-  document.getElementById('editOv').classList.add('active');
-  document.getElementById('editDr').classList.add('open');
-  google.script.run
-    .withSuccessHandler(r=>{
-      if(!r.success){showToast(r.message,'error');cerrarEdit();return;}
-      renderEditForm(r.data);
-    })
-    .withFailureHandler(()=>{showToast('Error al cargar registro','error');cerrarEdit();})
-    .ctrl_getRegistro(id);
-}
+    // ══════════════════════════════════════════════════════════════
+    // EDIT DRAWER
+    // ══════════════════════════════════════════════════════════════
+    function abrirEdit(id) {
+      S.editId = id;
+      document.getElementById('editBody').innerHTML = '<div class="drawer-loading"><div class="spinner"></div> Cargando...</div>';
+      document.getElementById('editOv').classList.add('active');
+      document.getElementById('editDr').classList.add('open');
+      google.script.run
+        .withSuccessHandler(r => {
+          if (!r.success) { showToast(r.message, 'error'); cerrarEdit(); return; }
+          renderEditForm(r.data);
+        })
+        .withFailureHandler(() => { showToast('Error al cargar registro', 'error'); cerrarEdit(); })
+        .ctrl_getRegistro(id);
+    }
 
-function renderEditForm(r){
-  const pcOpts=S.pcList.map(p=>
-    `<option value="${p.pcId}"${p.pcId===r.pcId?' selected':''} data-u="${p.usuario||''}" data-a="${p.area||''}">${esc(p.label)}</option>`
-  ).join('');
-  const subOpts=tipo=>(SUBS[tipo]||[]).map(s=>`<option value="${s}"${s===r.subtipo?' selected':''}>${s}</option>`).join('');
-  const sel=(v,opts)=>opts.map(([val,lbl])=>`<option value="${val}"${val===v?' selected':''}>${lbl}</option>`).join('');
+    function renderEditForm(r) {
+      const pcOpts = S.pcList.map(p =>
+        `<option value="${p.pcId}"${p.pcId === r.pcId ? ' selected' : ''} data-u="${p.usuario || ''}" data-a="${p.area || ''}">${esc(p.label)}</option>`
+      ).join('');
+      const subOpts = tipo => (SUBS[tipo] || []).map(s => `<option value="${s}"${s === r.subtipo ? ' selected' : ''}>${s}</option>`).join('');
+      const sel = (v, opts) => opts.map(([val, lbl]) => `<option value="${val}"${val === v ? ' selected' : ''}>${lbl}</option>`).join('');
 
-  document.getElementById('editBody').innerHTML=`
+      document.getElementById('editBody').innerHTML = `
     <div class="form-group"><label class="form-label">PC / Equipo</label>
       <select id="e-pc" class="form-control"><option value="">—</option>${pcOpts}</select></div>
     <div class="form-group"><label class="form-label">Fecha del Evento</label>
@@ -1106,7 +1937,7 @@ function renderEditForm(r){
     <div class="form-row form-row-2">
       <div class="form-group"><label class="form-label">Tipo</label>
         <select id="e-tipo" class="form-control" onchange="onETipo()">
-          ${sel(r.tipoCambio,[['','—'],['Hardware','Hardware'],['Software','Software'],['Mantenimiento','Mantenimiento'],['Incidencia','Incidencia'],['Otro','Otro']])}
+          ${sel(r.tipoCambio, [['', '—'], ['Hardware', 'Hardware'], ['Software', 'Software'], ['Mantenimiento', 'Mantenimiento'], ['Incidencia', 'Incidencia'], ['Otro', 'Otro']])}
         </select></div>
       <div class="form-group"><label class="form-label">Subtipo</label>
         <select id="e-subtipo" class="form-control"><option value="">—</option>${subOpts(r.tipoCambio)}</select></div>
@@ -1114,128 +1945,129 @@ function renderEditForm(r){
     <div class="form-row form-row-2">
       <div class="form-group"><label class="form-label">Estado</label>
         <select id="e-estado" class="form-control">
-          ${sel(r.estado,[['Pendiente','🟡 Pendiente'],['En Progreso','🔵 En Progreso'],['Completado','🟢 Completado'],['Anulado','⚫ Anulado']])}
+          ${sel(r.estado, [['Pendiente', '🟡 Pendiente'], ['En Progreso', '🔵 En Progreso'], ['Completado', '🟢 Completado'], ['Anulado', '⚫ Anulado']])}
         </select></div>
       <div class="form-group"><label class="form-label">Prioridad</label>
         <div class="prio-group">
-          <button type="button" class="prio-btn${r.prioridad==='Alta'?' sel-alta':''}" id="e-pA" onclick="setEP('Alta')">🔴 Alta</button>
-          <button type="button" class="prio-btn${r.prioridad==='Media'?' sel-media':''}" id="e-pM" onclick="setEP('Media')">🟡 Media</button>
-          <button type="button" class="prio-btn${r.prioridad==='Baja'?' sel-baja':''}" id="e-pB" onclick="setEP('Baja')">🟢 Baja</button>
+          <button type="button" class="prio-btn${r.prioridad === 'Alta' ? ' sel-alta' : ''}" id="e-pA" onclick="setEP('Alta')">🔴 Alta</button>
+          <button type="button" class="prio-btn${r.prioridad === 'Media' ? ' sel-media' : ''}" id="e-pM" onclick="setEP('Media')">🟡 Media</button>
+          <button type="button" class="prio-btn${r.prioridad === 'Baja' ? ' sel-baja' : ''}" id="e-pB" onclick="setEP('Baja')">🟢 Baja</button>
         </div>
-        <input type="hidden" id="e-prio" value="${r.prioridad||'Media'}"></div>
+        <input type="hidden" id="e-prio" value="${r.prioridad || 'Media'}"></div>
     </div>
     <div class="form-group"><label class="form-label">Descripción <span class="req">*</span></label>
-      <textarea id="e-desc" class="form-control" rows="4">${esc(r.descripcion||'')}</textarea></div>
+      <textarea id="e-desc" class="form-control" rows="4">${esc(r.descripcion || '')}</textarea></div>
     <div class="form-group"><label class="form-label">Responsable <span class="req">*</span></label>
-      <input type="text" id="e-resp" class="form-control" value="${esc(r.responsable||'')}"></div>
+      <input type="text" id="e-resp" class="form-control" value="${esc(r.responsable || '')}"></div>
     <div class="form-group"><label class="form-label">Notas</label>
-      <textarea id="e-notas" class="form-control" rows="3">${esc(r.notas||'')}</textarea></div>`;
-}
-function onETipo(){
-  const tipo=document.getElementById('e-tipo').value;
-  const sel=document.getElementById('e-subtipo');
-  sel.innerHTML='<option value="">—</option>'+(SUBS[tipo]||[]).map(s=>`<option value="${s}">${s}</option>`).join('');
-}
-function setEP(v){
-  ['Alta','Media','Baja'].forEach(p=>{
-    const btn=document.getElementById(`e-p${p[0]}`);
-    if(btn) btn.className=`prio-btn${v===p?` sel-${p.toLowerCase()}`:''}`;
-  });
-  const pi=document.getElementById('e-prio');
-  if(pi) pi.value=v;
-}
-function guardarEdit(){
-  if(!S.editId) return;
-  const pc=document.getElementById('e-pc').value,
-        ti=document.getElementById('e-tipo').value,
-        de=document.getElementById('e-desc').value.trim(),
-        re=document.getElementById('e-resp').value.trim();
-  if(!pc||!ti||!de||!re){showToast('Completa los campos obligatorios','error');return;}
-  const btn=document.getElementById('editSave');
-  btn.disabled=true; btn.innerHTML='<span class="spinner-sm"></span> Actualizando...';
-  const data={
-    pcId:pc, fechaEvento:document.getElementById('e-fecha').value,
-    tipoCambio:ti, subtipo:document.getElementById('e-subtipo').value,
-    estado:document.getElementById('e-estado').value,
-    descripcion:de, responsable:re,
-    prioridad:document.getElementById('e-prio').value,
-    notas:document.getElementById('e-notas').value.trim(),
-  };
-  google.script.run
-    .withSuccessHandler(r=>{
-      btn.disabled=false; btn.innerHTML='💾 Actualizar';
-      if(r.success){
-        showToast('Registro actualizado','success');
-        cerrarEdit();
-        if(S.view==='historial') loadH();
-        if(S.view==='dashboard') loadDash();
-      } else { showToast(r.message,'error'); }
-    })
-    .withFailureHandler(()=>{btn.disabled=false;btn.innerHTML='💾 Actualizar';showToast('Error al actualizar','error');})
-    .ctrl_editarRegistro(S.editId, data);
-}
-function cerrarEdit(){
-  document.getElementById('editOv').classList.remove('active');
-  document.getElementById('editDr').classList.remove('open');
-  S.editId=null;
-}
+      <textarea id="e-notas" class="form-control" rows="3">${esc(r.notas || '')}</textarea></div>`;
+    }
+    function onETipo() {
+      const tipo = document.getElementById('e-tipo').value;
+      const sel = document.getElementById('e-subtipo');
+      sel.innerHTML = '<option value="">—</option>' + (SUBS[tipo] || []).map(s => `<option value="${s}">${s}</option>`).join('');
+    }
+    function setEP(v) {
+      ['Alta', 'Media', 'Baja'].forEach(p => {
+        const btn = document.getElementById(`e-p${p[0]}`);
+        if (btn) btn.className = `prio-btn${v === p ? ` sel-${p.toLowerCase()}` : ''}`;
+      });
+      const pi = document.getElementById('e-prio');
+      if (pi) pi.value = v;
+    }
+    function guardarEdit() {
+      if (!S.editId) return;
+      const pc = document.getElementById('e-pc').value,
+        ti = document.getElementById('e-tipo').value,
+        de = document.getElementById('e-desc').value.trim(),
+        re = document.getElementById('e-resp').value.trim();
+      if (!pc || !ti || !de || !re) { showToast('Completa los campos obligatorios', 'error'); return; }
+      const btn = document.getElementById('editSave');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner-sm"></span> Actualizando...';
+      const data = {
+        pcId: pc, fechaEvento: document.getElementById('e-fecha').value,
+        tipoCambio: ti, subtipo: document.getElementById('e-subtipo').value,
+        estado: document.getElementById('e-estado').value,
+        descripcion: de, responsable: re,
+        prioridad: document.getElementById('e-prio').value,
+        notas: document.getElementById('e-notas').value.trim(),
+      };
+      google.script.run
+        .withSuccessHandler(r => {
+          btn.disabled = false; btn.innerHTML = '💾 Actualizar';
+          if (r.success) {
+            showToast('Registro actualizado', 'success');
+            cerrarEdit();
+            if (S.view === 'historial') loadH();
+            if (S.view === 'dashboard') loadDash();
+          } else { showToast(r.message, 'error'); }
+        })
+        .withFailureHandler(() => { btn.disabled = false; btn.innerHTML = '💾 Actualizar'; showToast('Error al actualizar', 'error'); })
+        .ctrl_editarRegistro(S.editId, data);
+    }
+    function cerrarEdit() {
+      document.getElementById('editOv').classList.remove('active');
+      document.getElementById('editDr').classList.remove('open');
+      S.editId = null;
+    }
 
-// ══════════════════════════════════════════════════════════════
-// DELETE
-// ══════════════════════════════════════════════════════════════
-function confirmarDel(id){
-  if(!confirm('¿Eliminar este registro?\n\nSe realizará un borrado lógico (auditable).')) return;
-  showLoader();
-  google.script.run
-    .withSuccessHandler(r=>{
-      hideLoader();
-      if(r.success){showToast('Registro eliminado','success');loadH();loadDash();}
-      else showToast(r.message,'error');
-    })
-    .withFailureHandler(()=>{hideLoader();showToast('Error al eliminar','error');})
-    .ctrl_eliminarRegistro(id);
-}
+    // ══════════════════════════════════════════════════════════════
+    // DELETE
+    // ══════════════════════════════════════════════════════════════
+    function confirmarDel(id) {
+      if (!confirm('¿Eliminar este registro?\n\nSe realizará un borrado lógico (auditable).')) return;
+      showLoader();
+      google.script.run
+        .withSuccessHandler(r => {
+          hideLoader();
+          if (r.success) { showToast('Registro eliminado', 'success'); loadH(); loadDash(); }
+          else showToast(r.message, 'error');
+        })
+        .withFailureHandler(() => { hideLoader(); showToast('Error al eliminar', 'error'); })
+        .ctrl_eliminarRegistro(id);
+    }
 
-// ══════════════════════════════════════════════════════════════
-// UTILITIES
-// ══════════════════════════════════════════════════════════════
-function bEst(e){
-  const m={Pendiente:'badge-warn','En Progreso':'badge-info',Completado:'badge-ok',Anulado:'badge-mute'};
-  return`<span class="badge ${m[e]||'badge-mute'}">${esc(e||'—')}</span>`;
-}
-function bPrio(p){
-  const m={Alta:'badge-danger',Media:'badge-warn',Baja:'badge-ok'};
-  return`<span class="badge ${m[p]||'badge-mute'}">${esc(p||'—')}</span>`;
-}
-function bEstPC(e){
-  const m={Activo:'badge-ok',Mantenimiento:'badge-warn',Baja:'badge-danger'};
-  return`<span class="badge ${m[e]||'badge-mute'}">${esc(e||'—')}</span>`;
-}
-function fDate(v){
-  if(!v) return '—';
-  try{const d=new Date(v);return`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;}
-  catch(e){return String(v);}
-}
-function toID(v){
-  if(!v) return '';
-  try{const d=new Date(v);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
-  catch(e){return '';}
-}
-function todayISO(){
-  const d=new Date();
-  return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-}
-function trunc(s,n){return s.length>n?s.substring(0,n)+'…':s;}
-function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-function showToast(msg,type='info'){
-  const c=document.getElementById('toastWrap'),t=document.createElement('div');
-  const ic={success:'✅',error:'❌',info:'ℹ️'};
-  t.className=`toast toast-${type}`;
-  t.innerHTML=`<span>${ic[type]||'ℹ️'}</span><span>${esc(msg)}</span>`;
-  c.appendChild(t); setTimeout(()=>t.remove(),3800);
-}
-function showLoader(){document.getElementById('gLoader').style.display='flex';}
-function hideLoader(){document.getElementById('gLoader').style.display='none';}
-</script>
+    // ══════════════════════════════════════════════════════════════
+    // UTILITIES
+    // ══════════════════════════════════════════════════════════════
+    function bEst(e) {
+      const m = { Pendiente: 'badge-warn', 'En Progreso': 'badge-info', Completado: 'badge-ok', Anulado: 'badge-mute' };
+      return `<span class="badge ${m[e] || 'badge-mute'}">${esc(e || '—')}</span>`;
+    }
+    function bPrio(p) {
+      const m = { Alta: 'badge-danger', Media: 'badge-warn', Baja: 'badge-ok' };
+      return `<span class="badge ${m[p] || 'badge-mute'}">${esc(p || '—')}</span>`;
+    }
+    function bEstPC(e) {
+      const m = { Activo: 'badge-ok', Mantenimiento: 'badge-warn', Baja: 'badge-danger' };
+      return `<span class="badge ${m[e] || 'badge-mute'}">${esc(e || '—')}</span>`;
+    }
+    function fDate(v) {
+      if (!v) return '—';
+      try { const d = new Date(v); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`; }
+      catch (e) { return String(v); }
+    }
+    function toID(v) {
+      if (!v) return '';
+      try { const d = new Date(v); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+      catch (e) { return ''; }
+    }
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function trunc(s, n) { return s.length > n ? s.substring(0, n) + '…' : s; }
+    function esc(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toastWrap'), t = document.createElement('div');
+      const ic = { success: '✅', error: '❌', info: 'ℹ️' };
+      t.className = `toast toast-${type}`;
+      t.innerHTML = `<span>${ic[type] || 'ℹ️'}</span><span>${esc(msg)}</span>`;
+      c.appendChild(t); setTimeout(() => t.remove(), 3800);
+    }
+    function showLoader() { document.getElementById('gLoader').style.display = 'flex'; }
+    function hideLoader() { document.getElementById('gLoader').style.display = 'none'; }
+  </script>
 </body>
+
 </html>
