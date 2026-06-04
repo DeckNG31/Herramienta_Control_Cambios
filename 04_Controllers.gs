@@ -180,6 +180,43 @@ function ctrl_listarPCs() {
 }
 
 /**
+ * Lista todos los PCs como objetos planos y serializables para la Web App.
+ * Mapea las filas crudas de Sheets a objetos con propiedades nombradas,
+ * evitando problemas de serialización de Date objects via google.script.run.
+ * Llamado desde: webapp.html (vista Equipos)
+ * @returns {Object} { success, data: Array<PCObject> }
+ */
+function ctrl_listarPCsCompleto() {
+  return _safe(() => {
+    const cfg = Config.getInstance();
+    const c   = cfg.cols.pcs;
+    const rows = PCRepository.getAll();  // filas crudas (arrays)
+
+    const pcs = rows.map(r => ({
+      pcId           : String(r[c.PC_ID]            || ''),
+      nombreEquipo   : String(r[c.NOMBRE_EQUIPO]    || ''),
+      tipo           : String(r[c.TIPO]             || ''),
+      marca          : String(r[c.MARCA]            || ''),
+      modelo         : String(r[c.MODELO]           || ''),
+      serial         : String(r[c.SERIAL]           || ''),
+      ip             : String(r[c.IP]               || ''),
+      so             : String(r[c.SO]               || ''),
+      usuarioAsignado: String(r[c.USUARIO_ASIGNADO] || ''),
+      area           : String(r[c.AREA]             || ''),
+      estado         : String(r[c.ESTADO]           || 'Activo'),
+      fechaAlta      : r[c.FECHA_ALTA]
+                       ? Utilities.formatDate(new Date(r[c.FECHA_ALTA]), Session.getScriptTimeZone(), 'dd/MM/yyyy')
+                       : '',
+      notas          : String(r[c.NOTAS]            || ''),
+    }));
+
+    Logger.log(`[ctrl_listarPCsCompleto] ${pcs.length} PCs devueltos.`);
+    return _ok(pcs);
+  });
+}
+
+
+/**
  * Devuelve SOLO la lista de PCs formateada para el dropdown del formulario.
  * Cada elemento: { pcId, label, usuario, area }
  * Llamado desde: dialog_form.html (selector de equipo)

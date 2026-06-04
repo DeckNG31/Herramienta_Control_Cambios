@@ -811,6 +811,7 @@ function loadDash() {
       if(!r.success) return;
       document.getElementById('dashRecent').innerHTML = miniTable(r.data.records||[]);
     })
+    .withFailureHandler(err=>{ document.getElementById('dashRecent').innerHTML='<p class="empty-msg">❌ Error al cargar actividad reciente</p>'; console.error('[dashRecent]',err); })
     .ctrl_listarHistorial({}, 1, 10);
 }
 
@@ -853,7 +854,11 @@ function loadH() {
       renderHTable(records);
       renderHPag(page,totalPages);
     })
-    .withFailureHandler(()=>showToast('Error al cargar historial','error'))
+    .withFailureHandler(err=>{
+      document.getElementById('hBody').innerHTML=`<tr><td colspan="8" class="empty-cell">❌ Error al cargar historial. Verifica que el sistema esté inicializado.</td></tr>`;
+      showToast('Error al cargar historial','error');
+      console.error('[loadH]', err);
+    })
     .ctrl_listarHistorial(getHFilters(), S.hPage, 20);
 }
 
@@ -921,12 +926,21 @@ function loadEq(){
   document.getElementById('eqBody').innerHTML=`<tr><td colspan="9" class="loading-cell"><div class="spinner"></div> Cargando...</td></tr>`;
   google.script.run
     .withSuccessHandler(r=>{
-      if(!r.success){showToast(r.message,'error');return;}
+      if(!r.success){
+        document.getElementById('eqBody').innerHTML=`<tr><td colspan="9" class="empty-cell">❌ ${esc(r.message)}</td></tr>`;
+        showToast(r.message,'error');
+        return;
+      }
       renderEqTable(r.data);
     })
-    .withFailureHandler(()=>showToast('Error al cargar equipos','error'))
-    .ctrl_listarPCs();
+    .withFailureHandler(err=>{
+      document.getElementById('eqBody').innerHTML=`<tr><td colspan="9" class="empty-cell">❌ Error al cargar equipos. Verifica que el sistema esté inicializado.</td></tr>`;
+      showToast('Error al cargar equipos','error');
+      console.error('[loadEq]', err);
+    })
+    .ctrl_listarPCsCompleto();   // ← devuelve objetos planos, sin Date objects
 }
+
 
 function renderEqTable(pcs){
   const tb=document.getElementById('eqBody');

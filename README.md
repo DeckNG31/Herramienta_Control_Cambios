@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 🖥️ Sistema de Control y Seguimiento de PCs
 
 Aplicación profesional de gestión de equipos construida sobre **Google Apps Script + Google Sheets**.
@@ -173,3 +174,7 @@ Para cada archivo `.html`:
 ## 📋 Licencia
 
 Uso interno — IT Department.
+=======
+# Herramienta_Control_Cambios
+Herramienta creada Con AppScript para gestionar cambios de pc , actualizaciones y todo lo vinculado a las actividades diarias de soporte tecnico
+>>>>>>> 381b8f61aa2c20f5e94362b61dbbab6ef13373d6
