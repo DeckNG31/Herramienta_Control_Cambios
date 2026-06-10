@@ -11,6 +11,34 @@
  */
 
 // =============================================================================
+// CACHÉ EN MEMORIA POR EJECUCIÓN
+// =============================================================================
+
+/**
+ * Caché a nivel de ejecución del script.
+ * Cada llamada google.script.run inicia una nueva ejecución, por lo que
+ * este caché se limpia automáticamente. Evita leer la misma hoja múltiples
+ * veces dentro de una sola operación del servidor.
+ * @type {Object<string, Array<Array>>}
+ */
+const _executionCache = {};
+
+/** Spreadsheet singleton para evitar llamadas redundantes a getActiveSpreadsheet(). */
+let _ssInstance = null;
+function _getSpreadsheet() {
+  if (!_ssInstance) _ssInstance = SpreadsheetApp.getActiveSpreadsheet();
+  return _ssInstance;
+}
+
+/**
+ * Invalida la caché de una hoja específica (llamar tras insert/update/delete).
+ * @param {string} sheetName
+ */
+function _invalidateCache(sheetName) {
+  delete _executionCache[sheetName];
+}
+
+// =============================================================================
 // BASE REPOSITORY — comportamiento común
 // =============================================================================
 
@@ -23,7 +51,7 @@ function _createBaseRepository(sheetName) {
   const cfg = Config.getInstance();
 
   function _getSheet() {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const ss = _getSpreadsheet();
     const sheet = ss.getSheetByName(sheetName);
     if (!sheet) throw new Error(`Hoja "${sheetName}" no encontrada. Ejecuta el setup primero.`);
     return sheet;
@@ -41,11 +69,16 @@ function _createBaseRepository(sheetName) {
 
     /**
      * Devuelve todas las filas como arrays.
+     * Usa caché en memoria para evitar lecturas redundantes dentro
+     * de la misma ejecución del script.
      * @returns {Array<Array>}
      */
     getAllRaw() {
+      if (_executionCache[sheetName]) return _executionCache[sheetName];
       const sheet = _getSheet();
-      return _getAllData(sheet);
+      const data = _getAllData(sheet);
+      _executionCache[sheetName] = data;
+      return data;
     },
 
     /**
@@ -53,6 +86,8 @@ function _createBaseRepository(sheetName) {
      * @returns {number}
      */
     count() {
+      // Usar caché si disponible para evitar llamada a Sheets
+      if (_executionCache[sheetName]) return _executionCache[sheetName].length;
       const sheet = _getSheet();
       const last = sheet.getLastRow();
       return last > 1 ? last - 1 : 0;
@@ -181,6 +216,7 @@ const HistorialRepository = (() => {
       const newRow  = sheet.getLastRow() + 1;
       sheet.getRange(newRow, 1, 1, rowData.length).setValues([rowData]);
       _applyRowFormatting(sheet, newRow, rowData);
+      _invalidateCache(NAME);
       return newRow;
     },
 
@@ -196,6 +232,7 @@ const HistorialRepository = (() => {
       const sheet = _getSheet();
       sheet.getRange(rowNum, 1, 1, rowData.length).setValues([rowData]);
       _applyRowFormatting(sheet, rowNum, rowData);
+      _invalidateCache(NAME);
       return true;
     },
 
@@ -214,6 +251,7 @@ const HistorialRepository = (() => {
       const userEmail = _getCurrentUserEmail();
       sheet.getRange(rowNum, c.MODIFICADO_POR + 1).setValue(userEmail);
       sheet.getRange(rowNum, c.MODIFICADO_EN  + 1).setValue(new Date());
+      _invalidateCache(NAME);
       return true;
     },
 
@@ -313,6 +351,7 @@ const PCRepository = (() => {
       const sheet  = _getSheet();
       const newRow = sheet.getLastRow() + 1;
       sheet.getRange(newRow, 1, 1, rowData.length).setValues([rowData]);
+      _invalidateCache(NAME);
       return newRow;
     },
 
@@ -320,6 +359,7 @@ const PCRepository = (() => {
       const rowNum = _findRowById(id);
       if (rowNum === -1) return false;
       _getSheet().getRange(rowNum, 1, 1, rowData.length).setValues([rowData]);
+      _invalidateCache(NAME);
       return true;
     },
 
@@ -354,7 +394,7 @@ const CatalogoRepository = (() => {
      * @returns {Array<{tipo, subtipo, icono}>}
      */
     getTiposCambio() {
-      const sheet = SpreadsheetApp.getActiveSpreadsheet()
+      const sheet = _getSpreadsheet()
                       .getSheetByName(cfg.sheets.TIPOS_CAMBIO);
       if (!sheet || sheet.getLastRow() < 2) return _defaultTiposCambio();
 
@@ -369,7 +409,7 @@ const CatalogoRepository = (() => {
      */
     getUsuarios() {
       const c = cfg.cols.usuarios;
-      const sheet = SpreadsheetApp.getActiveSpreadsheet()
+      const sheet = _getSpreadsheet()
                       .getSheetByName(cfg.sheets.USUARIOS);
       if (!sheet || sheet.getLastRow() < 2) return [];
 

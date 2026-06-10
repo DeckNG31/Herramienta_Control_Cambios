@@ -164,6 +164,35 @@ function ctrl_getEstadisticas() {
   });
 }
 
+/**
+ * Inicialización unificada del sidebar.
+ * Consolida las 3 llamadas iniciales (options + stats + records) en una sola
+ * para reducir round-trips y aprovechar el caché en memoria por ejecución.
+ * Llamado desde: index.html (al cargar)
+ * @param {number} [page=1]     - Página inicial
+ * @param {number} [pageSize]   - Registros por página
+ * @returns {Object} {options, stats, list}
+ */
+function ctrl_initSidebar(page, pageSize) {
+  return _safe(() => {
+    const options = HistorialService.getFilterOptions();
+    const stats   = HistorialService.getEstadisticas();
+    const list    = HistorialService.listar({}, page || 1, pageSize);
+    return _ok({ options, stats, list });
+  });
+}
+/**
+ * Devuelve resumen de cambios agrupados por PC para el drill-down del dashboard.
+ * @param {Object} [filtro] - { estado, prioridad, esteMes }
+ * @returns {Object} { success, data: Array<{pcId, pcNombre, area, total, ...}> }
+ */
+function ctrl_getResumenPorPC(filtro) {
+  return _safe(() => {
+    const resumen = HistorialService.getResumenPorPC(filtro || {});
+    return _ok(resumen);
+  });
+}
+
 
 // =============================================================================
 // PC CONTROLLERS

@@ -513,6 +513,30 @@
       from { opacity: 0; transform: translateY(8px); }
       to   { opacity: 1; transform: translateY(0); }
     }
+
+    /* ── SKELETON LOADING ────────────────────────────────────────────── */
+    .skeleton {
+      background: linear-gradient(90deg,
+        var(--bg-card) 25%,
+        var(--bg-hover) 37%,
+        var(--bg-card) 63%);
+      background-size: 400% 100%;
+      animation: shimmer 1.4s ease infinite;
+      border-radius: var(--radius-sm);
+    }
+    @keyframes shimmer {
+      0%   { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .skeleton-stat {
+      height: 48px;
+      border-radius: var(--radius-sm);
+    }
+    .skeleton-card {
+      height: 72px;
+      border-radius: var(--radius-md);
+      margin-bottom: 6px;
+    }
   </style>
 </head>
 <body>
@@ -536,19 +560,19 @@
 ════════════════════════════════════════════════════════════ -->
 <div class="stats-bar" id="statsBar">
   <div class="stat-item">
-    <div class="stat-value" id="stat-total">—</div>
+    <div class="stat-value" id="stat-total"><div class="skeleton" style="height:22px;width:32px;margin:0 auto;"></div></div>
     <div class="stat-label">Total</div>
   </div>
   <div class="stat-item">
-    <div class="stat-value" id="stat-mes">—</div>
+    <div class="stat-value" id="stat-mes"><div class="skeleton" style="height:22px;width:32px;margin:0 auto;"></div></div>
     <div class="stat-label">Este Mes</div>
   </div>
   <div class="stat-item">
-    <div class="stat-value" id="stat-pend">—</div>
+    <div class="stat-value" id="stat-pend"><div class="skeleton" style="height:22px;width:32px;margin:0 auto;"></div></div>
     <div class="stat-label">Pendientes</div>
   </div>
   <div class="stat-item">
-    <div class="stat-value" id="stat-alta">—</div>
+    <div class="stat-value" id="stat-alta"><div class="skeleton" style="height:22px;width:32px;margin:0 auto;"></div></div>
     <div class="stat-label">Alta Prio.</div>
   </div>
 </div>
@@ -612,10 +636,11 @@
 </div>
 
 <div class="records-list" id="recordsList">
-  <div class="empty-state">
-    <div class="spinner" style="margin: 0 auto;"></div>
-    <p style="margin-top:12px; color: var(--text-muted);">Cargando registros...</p>
-  </div>
+  <div class="skeleton skeleton-card"></div>
+  <div class="skeleton skeleton-card"></div>
+  <div class="skeleton skeleton-card"></div>
+  <div class="skeleton skeleton-card"></div>
+  <div class="skeleton skeleton-card"></div>
 </div>
 
 <!-- ════════════════════════════════════════════════════════════
@@ -647,33 +672,64 @@
 <script>
 // ── Estado de la aplicación ──────────────────────────────────────────────────
 const state = {
-  currentPage : 1,
-  totalPages  : 1,
-  totalRecords: 0,
-  filters     : {},
-  options     : { pcs: [], tiposCambio: [], areas: [] },
+  currentPage  : 1,
+  totalPages   : 1,
+  totalRecords : 0,
+  filters      : {},
+  options      : { pcs: [], tiposCambio: [], areas: [] },
+  cachedRecords: null,   // caché local para filtrado instantáneo
   debounceTimer: null,
+  initialized  : false,
 };
 
-// ── Inicialización ───────────────────────────────────────────────────────────
+// ── Inicialización UNIFICADA ─────────────────────────────────────────────────
 window.addEventListener('load', () => {
-  loadOptions();
-  loadStats();
-  loadRecords();
-});
-
-// ── Cargar opciones para filtros ─────────────────────────────────────────────
-function loadOptions() {
+  // Una sola llamada al servidor en vez de 3
   google.script.run
     .withSuccessHandler(res => {
-      if (!res.success) return;
-      state.options = res.data;
-      populatePCFilter(res.data.pcs || []);
+      if (!res.success) {
+        showToast(res.message || 'Error al inicializar', 'error');
+        return;
+      }
+      const { options, stats, list } = res.data;
+
+      // Aplicar opciones de filtros
+      state.options = options;
+      populatePCFilter(options.pcs || []);
+
+      // Aplicar estadísticas
+      applyStats(stats);
+
+      // Aplicar lista de registros
+      const { records, total, page, totalPages } = list;
+      state.currentPage  = page;
+      state.totalPages   = totalPages;
+      state.totalRecords = total;
+      state.cachedRecords = records; // guardar para búsqueda local
+      renderRecords(records);
+      renderPagination(page, totalPages, total);
+
+      state.initialized = true;
     })
-    .withFailureHandler(err => console.error('loadOptions:', err))
-    .ctrl_getFilterOptions();
+    .withFailureHandler(err => {
+      console.error('initSidebar:', err);
+      showToast('Error al cargar el panel', 'error');
+    })
+    .ctrl_initSidebar(1, 30);
+
+  // Registrar atajos de teclado
+  setupKeyboardShortcuts();
+});
+
+// ── Aplicar estadísticas al DOM ──────────────────────────────────────────────
+function applyStats(s) {
+  document.getElementById('stat-total').textContent = s.total || 0;
+  document.getElementById('stat-mes').textContent   = s.esteMes || 0;
+  document.getElementById('stat-pend').textContent  = s.pendientes || 0;
+  document.getElementById('stat-alta').textContent  = s.altaPrioridad || 0;
 }
 
+// ── Cargar opciones para filtros (solo se usa en init) ───────────────────────
 function populatePCFilter(pcs) {
   const sel = document.getElementById('filterPC');
   pcs.forEach(pc => {
@@ -684,16 +740,12 @@ function populatePCFilter(pcs) {
   });
 }
 
-// ── Cargar estadísticas ──────────────────────────────────────────────────────
+// ── Cargar estadísticas (llamada independiente para refresh) ─────────────────
 function loadStats() {
   google.script.run
     .withSuccessHandler(res => {
       if (!res.success) return;
-      const s = res.data;
-      document.getElementById('stat-total').textContent = s.total || 0;
-      document.getElementById('stat-mes').textContent   = s.esteMes || 0;
-      document.getElementById('stat-pend').textContent  = s.pendientes || 0;
-      document.getElementById('stat-alta').textContent  = s.altaPrioridad || 0;
+      applyStats(res.data);
     })
     .withFailureHandler(err => console.error('loadStats:', err))
     .ctrl_getEstadisticas();
@@ -713,6 +765,7 @@ function loadRecords() {
       state.currentPage  = page;
       state.totalPages   = totalPages;
       state.totalRecords = total;
+      state.cachedRecords = records; // actualizar caché local
       renderRecords(records);
       renderPagination(page, totalPages, total);
     })
@@ -760,7 +813,7 @@ function renderRecords(records) {
     'Otro'         : '📝',
   };
 
-  list.innerHTML = records.map(r => {
+  list.innerHTML = records.map((r, idx) => {
     const icon      = iconMap[r.tipoCambio] || '📋';
     const priClass  = `priority-${(r.prioridad || 'baja').toLowerCase()}`;
     const estadoBadge = getBadgeEstado(r.estado);
@@ -768,9 +821,11 @@ function renderRecords(records) {
     const fechaStr    = r.fechaEvento ? formatDate(r.fechaEvento) : '—';
     const desc        = truncate(r.descripcion || '', 90);
     const pcName      = r.pcNombre || r.pcId || '—';
+    // Stagger animation for smoother appearance
+    const delay       = Math.min(idx * 30, 300);
 
     return `
-    <div class="record-card ${priClass} slide-in" id="card-${r.id}" onclick="verDetalle('${r.id}')">
+    <div class="record-card ${priClass} slide-in" id="card-${r.id}" onclick="verDetalle('${r.id}')" style="animation-delay:${delay}ms;">
       <div class="record-top">
         <div class="record-icon">${icon}</div>
         <div class="record-main">
@@ -851,7 +906,34 @@ function clearFilters() {
 
 function debounceSearch() {
   clearTimeout(state.debounceTimer);
-  state.debounceTimer = setTimeout(applyFilters, 500);
+  const text = document.getElementById('searchText').value.trim().toLowerCase();
+
+  // Filtrado LOCAL inmediato si tenemos datos en caché y solo hay texto
+  if (state.cachedRecords && text.length >= 2 && !hasActiveFilters()) {
+    const filtered = state.cachedRecords.filter(r => {
+      const desc  = (r.descripcion || '').toLowerCase();
+      const notas = (r.notas || '').toLowerCase();
+      const pc    = (r.pcNombre || '').toLowerCase();
+      return desc.includes(text) || notas.includes(text) || pc.includes(text);
+    });
+    renderRecords(filtered);
+    document.getElementById('recordsCount').textContent =
+      `${filtered.length} de ${state.totalRecords} registros`;
+    return; // no hacer round-trip al servidor
+  }
+
+  // Para búsquedas complejas (con filtros activos), ir al servidor con debounce
+  state.debounceTimer = setTimeout(applyFilters, 400);
+}
+
+/** Verifica si hay filtros activos además del texto */
+function hasActiveFilters() {
+  return document.getElementById('filterPC').value
+      || document.getElementById('filterTipo').value
+      || document.getElementById('filterEstado').value
+      || document.getElementById('filterPrioridad').value
+      || document.getElementById('filterDesde').value
+      || document.getElementById('filterHasta').value;
 }
 
 // ── Acciones ─────────────────────────────────────────────────────────────────
@@ -864,25 +946,41 @@ function editarRegistro(id) {
 }
 
 function verDetalle(id) {
-  // Aquí se puede expandir para mostrar un panel de detalle
   editarRegistro(id);
 }
 
 function confirmarEliminar(id) {
   if (!confirm('¿Eliminar este registro?\n\nSe realizará un borrado lógico (podrá recuperarse).')) return;
+
+  // Feedback visual inmediato: ocultar la tarjeta
+  const card = document.getElementById(`card-${id}`);
+  if (card) {
+    card.style.transition = 'all 0.3s ease';
+    card.style.opacity = '0';
+    card.style.transform = 'translateX(-20px)';
+  }
+
   showLoading('Eliminando registro...');
   google.script.run
     .withSuccessHandler(res => {
       hideLoading();
       if (res.success) {
         showToast('Registro eliminado correctamente', 'success');
+        // Remover tarjeta del DOM con delay para la animación
+        setTimeout(() => { if (card) card.remove(); }, 300);
         loadStats();
         loadRecords();
       } else {
+        // Revertir si falla
+        if (card) { card.style.opacity = '1'; card.style.transform = 'none'; }
         showToast(res.message, 'error');
       }
     })
-    .withFailureHandler(err => { hideLoading(); showToast('Error al eliminar', 'error'); })
+    .withFailureHandler(err => {
+      hideLoading();
+      if (card) { card.style.opacity = '1'; card.style.transform = 'none'; }
+      showToast('Error al eliminar', 'error');
+    })
     .ctrl_eliminarRegistro(id);
 }
 
@@ -920,6 +1018,30 @@ function hideLoading() {
 
 // ── API pública para refresh desde diálogos ───────────────────────────────────
 function refreshList() { loadStats(); loadRecords(); }
+
+// ── Atajos de teclado ─────────────────────────────────────────────────────────
+function setupKeyboardShortcuts() {
+  document.addEventListener('keydown', e => {
+    const tag = document.activeElement.tagName;
+    const isInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+    // Ctrl+N → Nuevo registro
+    if (e.ctrlKey && e.key === 'n') {
+      e.preventDefault();
+      abrirNuevoRegistro();
+    }
+    // / → Enfocar búsqueda (solo si no está en un input)
+    if (e.key === '/' && !isInput) {
+      e.preventDefault();
+      document.getElementById('searchText').focus();
+    }
+    // Escape → Limpiar filtros (solo si está en un input)
+    if (e.key === 'Escape' && isInput) {
+      document.activeElement.blur();
+      clearFilters();
+    }
+  });
+}
 
 // ── Utilidades ────────────────────────────────────────────────────────────────
 function escHtml(str) {

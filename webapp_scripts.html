@@ -1,0 +1,755 @@
+<script>
+    // ══════════════════════════════════════════════════════════════
+    // STATE
+    // ══════════════════════════════════════════════════════════════
+    const S = {
+      view: 'dashboard', hPage: 1, hTotP: 1, hTot: 0,
+      editId: null, pcList: [], debT: null, eqDebT: null,
+      dashCache: null,   // caché local del dashboard para evitar recarga
+      hCache: null,      // caché local del historial para búsqueda instantánea
+      eqCache: null,     // caché local de equipos para filtrado instantáneo
+      drillFilter: null,  // filtro activo del drill-down ('Total', 'Pendiente', etc.)
+    };
+    const SUBS = {
+      Hardware: ['RAM', 'Disco', 'CPU', 'GPU', 'Fuente', 'Teclado', 'Monitor', 'Red', 'Otro'],
+      Software: ['Windows', 'Antivirus', 'Office', 'Drivers', 'Aplicación', 'Otro'],
+      Mantenimiento: ['Limpieza', 'Diagnóstico', 'Backup', 'Configuración', 'Otro'],
+      Incidencia: ['Error', 'Falla', 'Lentitud', 'Pérdida de datos', 'Otro'],
+      Otro: ['General'],
+    };
+    const TITLES = {
+      dashboard: '📊 Dashboard', historial: '📋 Historial de Cambios',
+      equipos: '🖥️ Equipos', nuevo: '➕ Nuevo Registro',
+    };
+
+    // ══════════════════════════════════════════════════════════════
+    // INIT
+    // ══════════════════════════════════════════════════════════════
+    window.addEventListener('load', () => {
+      document.getElementById('n-fecha').value = todayISO();
+      document.getElementById('pc-f').value = todayISO();
+
+      // User info
+      google.script.run
+        .withSuccessHandler(r => {
+          if (!r.success) return;
+          document.getElementById('uName').textContent = r.data.name;
+          document.getElementById('uEmail').textContent = r.data.email;
+          document.getElementById('userAv').textContent = r.data.avatar;
+        })
+        .ctrl_getUserInfo();
+
+      loadPCOpts();
+      navigate('dashboard');
+
+      // Registrar atajos de teclado
+      setupKeyboardShortcuts();
+    });
+
+    // ══════════════════════════════════════════════════════════════
+    // KEYBOARD SHORTCUTS
+    // ══════════════════════════════════════════════════════════════
+    function setupKeyboardShortcuts() {
+      document.addEventListener('keydown', e => {
+        const tag = document.activeElement.tagName;
+        const isInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+        // Ctrl+N → Nuevo registro
+        if (e.ctrlKey && e.key === 'n') {
+          e.preventDefault();
+          navigate('nuevo');
+        }
+        // / → Enfocar búsqueda (en historial o equipos, si no está en un input)
+        if (e.key === '/' && !isInput) {
+          if (S.view === 'historial') { e.preventDefault(); document.getElementById('h-text').focus(); }
+          if (S.view === 'equipos')   { e.preventDefault(); document.getElementById('eq-search').focus(); }
+        }
+        // Escape → Cerrar drawers, drill-down o limpiar filtros
+        if (e.key === 'Escape') {
+          if (S.editId) { cerrarEdit(); return; }
+          if (document.getElementById('pcDr').classList.contains('open')) { cerrarPC(); return; }
+          if (S.drillFilter) { closeDrill(); return; }
+          if (isInput) { document.activeElement.blur(); if (S.view === 'historial') clearH(); }
+        }
+      });
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    // NAVIGATION
+    // ══════════════════════════════════════════════════════════════
+    function navigate(view) {
+      S.view = view;
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(`view-${view}`).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      const ni = document.querySelector(`.nav-item[data-view="${view}"]`);
+      if (ni) ni.classList.add('active');
+      document.getElementById('pageTitle').textContent = TITLES[view] || view;
+      if (window.innerWidth < 768) document.getElementById('sidebar').classList.remove('open');
+      switch (view) {
+        case 'dashboard': loadDash(); break;
+        case 'historial': loadH(); break;
+        case 'equipos': loadEq(); break;
+        case 'nuevo': resetN(); break;
+      }
+    }
+    function toggleSb() { document.getElementById('sidebar').classList.toggle('open'); }
+
+    // ══════════════════════════════════════════════════════════════
+    // PC OPTIONS (shared)
+    // ══════════════════════════════════════════════════════════════
+    function loadPCOpts() {
+      google.script.run
+        .withSuccessHandler(r => {
+          if (!r.success) return;
+          const pcs = Array.isArray(r.data) ? r.data : [];
+          S.pcList = pcs;
+          _fillPCSels(pcs);
+        })
+        .ctrl_getPCsDropdown();
+    }
+
+    function _fillPCSels(pcs) {
+      ['h-pc', 'n-pc'].forEach(id => {
+        const sel = document.getElementById(id);
+        const val = sel.value;
+        while (sel.options.length > 1) sel.remove(1);
+        pcs.forEach(pc => {
+          const o = document.createElement('option');
+          o.value = pc.pcId; o.textContent = pc.label;
+          o.dataset.usuario = pc.usuario || ''; o.dataset.area = pc.area || '';
+          sel.appendChild(o);
+        });
+        sel.value = val;
+      });
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    // DASHBOARD (con caché local)
+    // ══════════════════════════════════════════════════════════════
+    function loadDash() {
+      // Mostrar caché inmediatamente mientras recargamos del servidor
+      if (S.dashCache) {
+        _renderDashStats(S.dashCache.stats);
+        if (S.dashCache.recent) {
+          document.getElementById('dashRecent').innerHTML = miniTable(S.dashCache.recent);
+        }
+      } else {
+        // Mostrar skeletons en la primera carga
+        document.getElementById('dashStats').innerHTML =
+          Array(6).fill('<div class="skeleton skeleton-stat"></div>').join('');
+      }
+
+      // Cargar estadísticas del servidor
+      google.script.run
+        .withSuccessHandler(r => {
+          if (!r.success) return;
+          const s = r.data;
+          S.dashCache = S.dashCache || {};
+          S.dashCache.stats = s;
+          _renderDashStats(s);
+          renderBars('chartTipo', s.porTipo || {});
+          renderBars('chartEstado', s.porEstado || {});
+        })
+        .ctrl_getEstadisticas();
+
+      // Cargar actividad reciente
+      google.script.run
+        .withSuccessHandler(r => {
+          if (!r.success) return;
+          S.dashCache = S.dashCache || {};
+          S.dashCache.recent = r.data.records || [];
+          document.getElementById('dashRecent').innerHTML = miniTable(r.data.records || []);
+        })
+        .withFailureHandler(err => { document.getElementById('dashRecent').innerHTML = '<p class="empty-msg">❌ Error al cargar actividad reciente</p>'; console.error('[dashRecent]', err); })
+        .ctrl_listarHistorial({}, 1, 10);
+    }
+
+    function _renderDashStats(s) {
+      document.getElementById('dashStats').innerHTML = `
+        <div class="stat-card" onclick="openDrill(null, 'Total')" style="cursor:pointer" title="Ver detalle por PC">
+          <div class="stat-val">${s.total || 0}</div><div class="stat-lbl">Total</div></div>
+        <div class="stat-card" onclick="openDrill(null, 'Este Mes')" style="cursor:pointer" title="Ver detalle">
+          <div class="stat-val">${s.esteMes || 0}</div><div class="stat-lbl">Este Mes</div></div>
+        <div class="stat-card c-warn" onclick="openDrill('Pendiente', 'Pendientes')" style="cursor:pointer" title="Ver PCs con pendientes">
+          <div class="stat-val">${s.pendientes || 0}</div><div class="stat-lbl">Pendientes</div></div>
+        <div class="stat-card c-info" onclick="openDrill('En Progreso', 'En Progreso')" style="cursor:pointer" title="Ver PCs en progreso">
+          <div class="stat-val">${s.enProgreso || 0}</div><div class="stat-lbl">En Progreso</div></div>
+        <div class="stat-card c-ok" onclick="openDrill('Completado', 'Completados')" style="cursor:pointer" title="Ver PCs completados">
+          <div class="stat-val">${s.completados || 0}</div><div class="stat-lbl">Completados</div></div>
+        <div class="stat-card c-danger" onclick="openDrill('Alta', 'Alta Prioridad')" style="cursor:pointer" title="Ver PCs con alta prioridad">
+          <div class="stat-val">${s.altaPrioridad || 0}</div><div class="stat-lbl">Alta Prior.</div></div>
+      `;
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    // DASHBOARD DRILL-DOWN
+    // ══════════════════════════════════════════════════════════════
+    function openDrill(filtroEstado, label) {
+      S.drillFilter = label;
+      const panel = document.getElementById('drillPanel');
+      const title = document.getElementById('drillTitle');
+      const body  = document.getElementById('drillBody');
+
+      title.textContent = `📊 Detalle por PC — ${label}`;
+      body.innerHTML = '<tr><td colspan="7" class="loading-cell"><div class="spinner"></div> Cargando...</td></tr>';
+      panel.style.display = 'block';
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      google.script.run
+        .withSuccessHandler(r => {
+          if (!r.success) { showToast(r.message, 'error'); return; }
+          renderDrill(r.data);
+        })
+        .withFailureHandler(err => {
+          body.innerHTML = '<tr><td colspan="7" class="empty-cell">❌ Error al cargar detalle</td></tr>';
+          console.error('[drill]', err);
+        })
+        .ctrl_getResumenPorPC(filtroEstado);
+    }
+
+    function closeDrill() {
+      S.drillFilter = null;
+      document.getElementById('drillPanel').style.display = 'none';
+    }
+
+    function renderDrill(data) {
+      const body = document.getElementById('drillBody');
+      if (!data || !data.length) {
+        body.innerHTML = '<tr><td colspan="7" class="empty-cell">📭 Sin registros para este filtro</td></tr>';
+        return;
+      }
+      body.innerHTML = data.map(d => `
+        <tr style="cursor:pointer" onclick="drillToPC('${d.pcId}')" title="Ver historial de ${esc(d.pcNombre)}">
+          <td><strong>${esc(d.pcNombre)}</strong><br><small class="text-muted">${esc(d.pcId)}</small></td>
+          <td>${esc(d.area)}</td>
+          <td><strong>${d.total}</strong></td>
+          <td>${d.pendientes ? '<span class="badge badge-warn">' + d.pendientes + '</span>' : '<span class="text-muted">0</span>'}</td>
+          <td>${d.enProgreso ? '<span class="badge badge-info">' + d.enProgreso + '</span>' : '<span class="text-muted">0</span>'}</td>
+          <td>${d.completados ? '<span class="badge badge-ok">' + d.completados + '</span>' : '<span class="text-muted">0</span>'}</td>
+          <td>${d.altaPrioridad ? '<span class="badge badge-danger">' + d.altaPrioridad + '</span>' : '<span class="text-muted">0</span>'}</td>
+        </tr>
+      `).join('');
+    }
+
+    /** Click en una fila del drill-down → ir al historial filtrado por ese PC */
+    function drillToPC(pcId) {
+      document.getElementById('h-pc').value = pcId;
+      S.hPage = 1;
+      navigate('historial');
+    }
+
+    function renderBars(id, data) {
+      const el = document.getElementById(id);
+      const entries = Object.entries(data).sort((a, b) => b[1] - a[1]);
+      const max = entries.length ? entries[0][1] : 1;
+      el.innerHTML = entries.length ? entries.map(([k, v]) => `
+    <div class="bar-item">
+      <span class="bar-label" title="${esc(k)}">${esc(k)}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(v / max * 100)}%"></div></div>
+      <span class="bar-val">${v}</span>
+    </div>`).join('') : '<p class="empty-msg">Sin datos aún</p>';
+    }
+
+    function miniTable(records) {
+      if (!records || !records.length) return '<p class="empty-msg">Sin registros recientes</p>';
+      return `<table class="data-table mini-table">
+    <thead><tr><th>Fecha</th><th>PC</th><th>Tipo</th><th>Descripción</th><th>Estado</th></tr></thead>
+    <tbody>${records.map(r => `<tr>
+      <td class="nowrap">${fDate(r.fechaEvento)}</td>
+      <td><strong>${esc(r.pcNombre || r.pcId || '—')}</strong></td>
+      <td>${esc(r.tipoCambio || '—')}</td>
+      <td class="desc-cell">${esc(trunc(r.descripcion || '', 70))}</td>
+      <td>${bEst(r.estado)}</td>
+    </tr>`).join('')}</tbody></table>`;
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    // HISTORIAL (con búsqueda local)
+    // ══════════════════════════════════════════════════════════════
+    function loadH() {
+      document.getElementById('hBody').innerHTML = `<tr><td colspan="8" class="loading-cell"><div class="spinner"></div> Cargando...</td></tr>`;
+      google.script.run
+        .withSuccessHandler(r => {
+          if (!r.success) { showToast(r.message, 'error'); return; }
+          const { records, total, page, totalPages } = r.data;
+          S.hPage = page; S.hTotP = totalPages; S.hTot = total;
+          S.hCache = records; // guardar para búsqueda local
+          document.getElementById('hCount').textContent = `${total} registro${total !== 1 ? 's' : ''}`;
+          renderHTable(records);
+          renderHPag(page, totalPages);
+        })
+        .withFailureHandler(err => {
+          document.getElementById('hBody').innerHTML = `<tr><td colspan="8" class="empty-cell">❌ Error al cargar historial. Verifica que el sistema esté inicializado.</td></tr>`;
+          showToast('Error al cargar historial', 'error');
+          console.error('[loadH]', err);
+        })
+        .ctrl_listarHistorial(getHFilters(), S.hPage, 20);
+    }
+
+    function getHFilters() {
+      return {
+        texto: document.getElementById('h-text').value.trim() || undefined,
+        pcId: document.getElementById('h-pc').value || undefined,
+        tipoCambio: document.getElementById('h-tipo').value || undefined,
+        estado: document.getElementById('h-estado').value || undefined,
+        prioridad: document.getElementById('h-prioridad').value || undefined,
+        fechaDesde: document.getElementById('h-desde').value || undefined,
+        fechaHasta: document.getElementById('h-hasta').value || undefined,
+      };
+    }
+
+    /** Verifica si hay filtros activos además del texto */
+    function hasActiveHFilters() {
+      return document.getElementById('h-pc').value
+          || document.getElementById('h-tipo').value
+          || document.getElementById('h-estado').value
+          || document.getElementById('h-prioridad').value
+          || document.getElementById('h-desde').value
+          || document.getElementById('h-hasta').value;
+    }
+
+    function renderHTable(records) {
+      const tb = document.getElementById('hBody');
+      if (!records || !records.length) {
+        tb.innerHTML = `<tr><td colspan="8" class="empty-cell">📭 Sin registros que coincidan</td></tr>`;
+        return;
+      }
+      tb.innerHTML = records.map(r => `
+    <tr class="row-prio-${(r.prioridad || 'baja').toLowerCase()}">
+      <td class="nowrap">${fDate(r.fechaEvento)}</td>
+      <td><strong>${esc(r.pcNombre || r.pcId || '—')}</strong><br><small class="text-muted">${esc(r.usuarioPC || '')}</small></td>
+      <td>${esc(r.tipoCambio || '—')}<br><small class="text-muted">${esc(r.subtipo || '')}</small></td>
+      <td class="desc-cell" title="${esc(r.descripcion || '')}">${esc(trunc(r.descripcion || '', 75))}</td>
+      <td>${esc(r.responsable || '—')}</td>
+      <td>${bEst(r.estado)}</td>
+      <td>${bPrio(r.prioridad)}</td>
+      <td class="actions-cell">
+        <button class="btn-icon" onclick="abrirEdit('${r.id}')" title="Editar">✏️</button>
+        <button class="btn-icon danger" onclick="confirmarDel('${r.id}')" title="Eliminar">🗑️</button>
+      </td>
+    </tr>`).join('');
+    }
+
+    function renderHPag(page, total) {
+      const pag = document.getElementById('hPag');
+      pag.style.display = total > 1 ? 'flex' : 'none';
+      document.getElementById('hPagInfo').textContent = `Pág ${page} / ${total}`;
+      document.getElementById('hPrev').disabled = page <= 1;
+      document.getElementById('hNext').disabled = page >= total;
+    }
+
+    function applyH() { S.hPage = 1; loadH(); }
+    function clearH() {
+      ['h-text', 'h-pc', 'h-tipo', 'h-estado', 'h-prioridad', 'h-desde', 'h-hasta'].forEach(id => document.getElementById(id).value = '');
+      applyH();
+    }
+    function changeHP(d) { S.hPage = Math.max(1, Math.min(S.hTotP, S.hPage + d)); loadH(); }
+
+    function debH() {
+      clearTimeout(S.debT);
+      const text = document.getElementById('h-text').value.trim().toLowerCase();
+
+      // Filtrado LOCAL inmediato si hay caché y no hay filtros de dropdown
+      if (S.hCache && text.length >= 2 && !hasActiveHFilters()) {
+        const filtered = S.hCache.filter(r => {
+          const desc  = (r.descripcion || '').toLowerCase();
+          const notas = (r.notas || '').toLowerCase();
+          const pc    = (r.pcNombre || '').toLowerCase();
+          return desc.includes(text) || notas.includes(text) || pc.includes(text);
+        });
+        renderHTable(filtered);
+        document.getElementById('hCount').textContent = `${filtered.length} de ${S.hTot} registros`;
+        return;
+      }
+
+      // Búsqueda server-side con debounce
+      S.debT = setTimeout(() => { S.hPage = 1; loadH(); }, 400);
+    }
+
+    function exportarH() {
+      showLoader();
+      google.script.run
+        .withSuccessHandler(r => { hideLoader(); showToast(r.message, r.success ? 'success' : 'error'); })
+        .withFailureHandler(() => { hideLoader(); showToast('Error al exportar', 'error'); })
+        .ctrl_exportarReporte(getHFilters());
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    // EQUIPOS (con búsqueda/filtro client-side)
+    // ══════════════════════════════════════════════════════════════
+    function loadEq() {
+      document.getElementById('eqBody').innerHTML = `<tr><td colspan="9" class="loading-cell"><div class="spinner"></div> Cargando...</td></tr>`;
+      google.script.run
+        .withSuccessHandler(r => {
+          if (!r.success) {
+            document.getElementById('eqBody').innerHTML = `<tr><td colspan="9" class="empty-cell">❌ ${esc(r.message)}</td></tr>`;
+            showToast(r.message, 'error');
+            return;
+          }
+          S.eqCache = r.data; // guardar para filtrado client-side
+          applyEqFilter();
+        })
+        .withFailureHandler(err => {
+          document.getElementById('eqBody').innerHTML = `<tr><td colspan="9" class="empty-cell">❌ Error al cargar equipos. Verifica que el sistema esté inicializado.</td></tr>`;
+          showToast('Error al cargar equipos', 'error');
+          console.error('[loadEq]', err);
+        })
+        .ctrl_listarPCsCompleto();
+    }
+
+    /** Aplica filtros de texto y estado sobre el caché local de equipos */
+    function applyEqFilter() {
+      if (!S.eqCache) return;
+      const text   = (document.getElementById('eq-search').value || '').trim().toLowerCase();
+      const estado = document.getElementById('eq-estado').value;
+
+      let filtered = S.eqCache;
+
+      // Filtro por estado (dropdown)
+      if (estado) {
+        filtered = filtered.filter(p => p.estado === estado);
+      }
+
+      // Filtro por texto (busca en todos los campos relevantes)
+      if (text.length >= 1) {
+        filtered = filtered.filter(p => {
+          const hay = [
+            p.nombreEquipo, p.pcId, p.usuarioAsignado, p.area,
+            p.tipo, p.marca, p.modelo, p.serial, p.ip, p.so, p.notas
+          ].some(v => (v || '').toLowerCase().includes(text));
+          return hay;
+        });
+      }
+
+      document.getElementById('eqCount').textContent =
+        `${filtered.length} de ${S.eqCache.length} equipos`;
+      renderEqTable(filtered);
+    }
+
+    /** Debounce para la búsqueda de equipos */
+    function debEqSearch() {
+      clearTimeout(S.eqDebT);
+      S.eqDebT = setTimeout(applyEqFilter, 200);
+    }
+
+    function renderEqTable(pcs) {
+      const tb = document.getElementById('eqBody');
+      if (!pcs || !pcs.length) {
+        tb.innerHTML = `<tr><td colspan="9" class="empty-cell">📭 Sin equipos que coincidan con el filtro</td></tr>`;
+        return;
+      }
+      tb.innerHTML = pcs.map(p => `<tr>
+    <td class="monospace">${esc(p.pcId || '—')}</td>
+    <td><strong>${esc(p.nombreEquipo || '—')}</strong></td>
+    <td>${esc(p.tipo || '—')}</td>
+    <td>${esc(p.marca || '')} ${esc(p.modelo || '')}</td>
+    <td>${esc(p.usuarioAsignado || '—')}</td>
+    <td>${esc(p.area || '—')}</td>
+    <td><small>${esc(p.so || '—')}</small></td>
+    <td>${bEstPC(p.estado)}</td>
+    <td class="actions-cell">
+      <button class="btn btn-sm btn-secondary" onclick="filtrarPorPC('${p.pcId}')">📋 Historial</button>
+    </td>
+  </tr>`).join('');
+    }
+
+    function filtrarPorPC(pcId) {
+      document.getElementById('h-pc').value = pcId;
+      S.hPage = 1; navigate('historial');
+    }
+    function abrirPanelPC() {
+      document.getElementById('pcOv').classList.add('active');
+      document.getElementById('pcDr').classList.add('open');
+    }
+    function cerrarPC() {
+      document.getElementById('pcOv').classList.remove('active');
+      document.getElementById('pcDr').classList.remove('open');
+    }
+    function guardarPC() {
+      const nombre = document.getElementById('pc-n').value.trim();
+      if (!nombre) { showToast('El nombre del equipo es obligatorio', 'error'); return; }
+      const btn = document.getElementById('pcSave');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner-sm"></span> Guardando...';
+      const data = {
+        nombreEquipo: nombre, tipo: document.getElementById('pc-t').value,
+        serial: document.getElementById('pc-s').value.trim(),
+        marca: document.getElementById('pc-m').value.trim(),
+        modelo: document.getElementById('pc-mo').value.trim(),
+        ip: document.getElementById('pc-ip').value.trim(),
+        so: document.getElementById('pc-so').value.trim(),
+        usuarioAsignado: document.getElementById('pc-u').value.trim(),
+        area: document.getElementById('pc-a').value.trim(),
+        estado: document.getElementById('pc-e').value,
+        fechaAlta: document.getElementById('pc-f').value,
+        notas: document.getElementById('pc-no').value.trim(),
+      };
+      google.script.run
+        .withSuccessHandler(r => {
+          btn.disabled = false; btn.innerHTML = '💾 Registrar PC';
+          if (r.success) {
+            showToast(`PC "${nombre}" registrado`, 'success');
+            cerrarPC();
+            loadPCOpts();
+            S.eqCache = null; // invalidar caché de equipos
+            loadEq();
+            ['pc-n', 'pc-s', 'pc-m', 'pc-mo', 'pc-ip', 'pc-so', 'pc-u', 'pc-a', 'pc-no'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('pc-t').value = 'Desktop';
+            document.getElementById('pc-e').value = 'Activo';
+          } else { showToast(r.message, 'error'); }
+        })
+        .withFailureHandler(() => { btn.disabled = false; btn.innerHTML = '💾 Registrar PC'; showToast('Error al registrar', 'error'); })
+        .ctrl_registrarPC(data);
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    // NUEVO REGISTRO
+    // ══════════════════════════════════════════════════════════════
+    function onNPC() {
+      const sel = document.getElementById('n-pc');
+      const opt = sel.options[sel.selectedIndex];
+      const info = document.getElementById('n-pcInfo');
+      if (sel.value) {
+        info.innerHTML = `<span>👤 ${esc(opt.dataset.usuario || 'Sin usuario')}</span><span>🏢 ${esc(opt.dataset.area || 'Sin área')}</span>`;
+        info.style.display = 'flex';
+      } else { info.style.display = 'none'; }
+    }
+    function onNTipo() {
+      const tipo = document.getElementById('n-tipo').value;
+      const sel = document.getElementById('n-subtipo');
+      sel.innerHTML = '<option value="">—</option>' + (SUBS[tipo] || []).map(s => `<option value="${s}">${s}</option>`).join('');
+    }
+    function setNP(v) {
+      ['Alta', 'Media', 'Baja'].forEach(p => {
+        document.getElementById(`n-p${p[0]}`).className = `prio-btn${v === p ? ` sel-${p.toLowerCase()}` : ''}`;
+      });
+      document.getElementById('n-prio').value = v;
+    }
+    function guardarN() {
+      const pc = document.getElementById('n-pc').value,
+        fe = document.getElementById('n-fecha').value,
+        ti = document.getElementById('n-tipo').value,
+        de = document.getElementById('n-desc').value.trim(),
+        re = document.getElementById('n-resp').value.trim();
+      if (!pc || !fe || !ti || !de || !re) { showToast('Completa todos los campos obligatorios (*)', 'error'); return; }
+      const btn = document.getElementById('nSave');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner-sm"></span> Guardando...';
+      const data = {
+        pcId: pc, fechaEvento: fe, tipoCambio: ti,
+        subtipo: document.getElementById('n-subtipo').value,
+        estado: document.getElementById('n-estado').value,
+        descripcion: de, responsable: re,
+        prioridad: document.getElementById('n-prio').value,
+        notas: document.getElementById('n-notas').value.trim(),
+      };
+      google.script.run
+        .withSuccessHandler(r => {
+          btn.disabled = false; btn.innerHTML = '💾 Guardar Registro';
+          if (r.success) {
+            showToast(r.message, 'success');
+            S.dashCache = null; // invalidar caché del dashboard
+            resetN();
+            setTimeout(() => navigate('historial'), 800);
+          } else { showToast(r.message, 'error'); }
+        })
+        .withFailureHandler(() => { btn.disabled = false; btn.innerHTML = '💾 Guardar Registro'; showToast('Error inesperado', 'error'); })
+        .ctrl_registrarCambio(data);
+    }
+    function resetN() {
+      ['n-pc', 'n-tipo', 'n-subtipo', 'n-estado'].forEach(id => document.getElementById(id).value = '');
+      ['n-desc', 'n-resp', 'n-notas'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('n-fecha').value = todayISO();
+      document.getElementById('n-pcInfo').style.display = 'none';
+      document.getElementById('n-subtipo').innerHTML = '<option value="">—</option>';
+      setNP('Media');
+      const btn = document.getElementById('nSave');
+      btn.disabled = false; btn.innerHTML = '💾 Guardar Registro';
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    // EDIT DRAWER
+    // ══════════════════════════════════════════════════════════════
+    function abrirEdit(id) {
+      S.editId = id;
+      document.getElementById('editBody').innerHTML = '<div class="drawer-loading"><div class="spinner"></div> Cargando...</div>';
+      document.getElementById('editOv').classList.add('active');
+      document.getElementById('editDr').classList.add('open');
+      google.script.run
+        .withSuccessHandler(r => {
+          if (!r.success) { showToast(r.message, 'error'); cerrarEdit(); return; }
+          renderEditForm(r.data);
+        })
+        .withFailureHandler(() => { showToast('Error al cargar registro', 'error'); cerrarEdit(); })
+        .ctrl_getRegistro(id);
+    }
+
+    function renderEditForm(r) {
+      const pcOpts = S.pcList.map(p =>
+        `<option value="${p.pcId}"${p.pcId === r.pcId ? ' selected' : ''} data-u="${p.usuario || ''}" data-a="${p.area || ''}">${esc(p.label)}</option>`
+      ).join('');
+      const subOpts = tipo => (SUBS[tipo] || []).map(s => `<option value="${s}"${s === r.subtipo ? ' selected' : ''}>${s}</option>`).join('');
+      const sel = (v, opts) => opts.map(([val, lbl]) => `<option value="${val}"${val === v ? ' selected' : ''}>${lbl}</option>`).join('');
+
+      document.getElementById('editBody').innerHTML = `
+    <div class="form-group"><label class="form-label">PC / Equipo</label>
+      <select id="e-pc" class="form-control"><option value="">—</option>${pcOpts}</select></div>
+    <div class="form-group"><label class="form-label">Fecha del Evento</label>
+      <input type="date" id="e-fecha" class="form-control" value="${toID(r.fechaEvento)}"></div>
+    <div class="form-row form-row-2">
+      <div class="form-group"><label class="form-label">Tipo</label>
+        <select id="e-tipo" class="form-control" onchange="onETipo()">
+          ${sel(r.tipoCambio, [['', '—'], ['Hardware', 'Hardware'], ['Software', 'Software'], ['Mantenimiento', 'Mantenimiento'], ['Incidencia', 'Incidencia'], ['Otro', 'Otro']])}
+        </select></div>
+      <div class="form-group"><label class="form-label">Subtipo</label>
+        <select id="e-subtipo" class="form-control"><option value="">—</option>${subOpts(r.tipoCambio)}</select></div>
+    </div>
+    <div class="form-row form-row-2">
+      <div class="form-group"><label class="form-label">Estado</label>
+        <select id="e-estado" class="form-control">
+          ${sel(r.estado, [['Pendiente', '🟡 Pendiente'], ['En Progreso', '🔵 En Progreso'], ['Completado', '🟢 Completado'], ['Anulado', '⚫ Anulado']])}
+        </select></div>
+      <div class="form-group"><label class="form-label">Prioridad</label>
+        <div class="prio-group">
+          <button type="button" class="prio-btn${r.prioridad === 'Alta' ? ' sel-alta' : ''}" id="e-pA" onclick="setEP('Alta')">🔴 Alta</button>
+          <button type="button" class="prio-btn${r.prioridad === 'Media' ? ' sel-media' : ''}" id="e-pM" onclick="setEP('Media')">🟡 Media</button>
+          <button type="button" class="prio-btn${r.prioridad === 'Baja' ? ' sel-baja' : ''}" id="e-pB" onclick="setEP('Baja')">🟢 Baja</button>
+        </div>
+        <input type="hidden" id="e-prio" value="${r.prioridad || 'Media'}"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Descripción <span class="req">*</span></label>
+      <textarea id="e-desc" class="form-control" rows="4">${esc(r.descripcion || '')}</textarea></div>
+    <div class="form-group"><label class="form-label">Responsable <span class="req">*</span></label>
+      <input type="text" id="e-resp" class="form-control" value="${esc(r.responsable || '')}"></div>
+    <div class="form-group"><label class="form-label">Notas</label>
+      <textarea id="e-notas" class="form-control" rows="3">${esc(r.notas || '')}</textarea></div>`;
+    }
+    function onETipo() {
+      const tipo = document.getElementById('e-tipo').value;
+      const sel = document.getElementById('e-subtipo');
+      sel.innerHTML = '<option value="">—</option>' + (SUBS[tipo] || []).map(s => `<option value="${s}">${s}</option>`).join('');
+    }
+    function setEP(v) {
+      ['Alta', 'Media', 'Baja'].forEach(p => {
+        const btn = document.getElementById(`e-p${p[0]}`);
+        if (btn) btn.className = `prio-btn${v === p ? ` sel-${p.toLowerCase()}` : ''}`;
+      });
+      const pi = document.getElementById('e-prio');
+      if (pi) pi.value = v;
+    }
+    function guardarEdit() {
+      if (!S.editId) return;
+      const pc = document.getElementById('e-pc').value,
+        ti = document.getElementById('e-tipo').value,
+        de = document.getElementById('e-desc').value.trim(),
+        re = document.getElementById('e-resp').value.trim();
+      if (!pc || !ti || !de || !re) { showToast('Completa los campos obligatorios', 'error'); return; }
+      const btn = document.getElementById('editSave');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner-sm"></span> Actualizando...';
+      const data = {
+        pcId: pc, fechaEvento: document.getElementById('e-fecha').value,
+        tipoCambio: ti, subtipo: document.getElementById('e-subtipo').value,
+        estado: document.getElementById('e-estado').value,
+        descripcion: de, responsable: re,
+        prioridad: document.getElementById('e-prio').value,
+        notas: document.getElementById('e-notas').value.trim(),
+      };
+      google.script.run
+        .withSuccessHandler(r => {
+          btn.disabled = false; btn.innerHTML = '💾 Actualizar';
+          if (r.success) {
+            showToast('Registro actualizado', 'success');
+            S.dashCache = null; // invalidar caché
+            cerrarEdit();
+            if (S.view === 'historial') loadH();
+            if (S.view === 'dashboard') loadDash();
+          } else { showToast(r.message, 'error'); }
+        })
+        .withFailureHandler(() => { btn.disabled = false; btn.innerHTML = '💾 Actualizar'; showToast('Error al actualizar', 'error'); })
+        .ctrl_editarRegistro(S.editId, data);
+    }
+    function cerrarEdit() {
+      document.getElementById('editOv').classList.remove('active');
+      document.getElementById('editDr').classList.remove('open');
+      S.editId = null;
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    // DELETE (con feedback visual optimista)
+    // ══════════════════════════════════════════════════════════════
+    function confirmarDel(id) {
+      if (!confirm('¿Eliminar este registro?\n\nSe realizará un borrado lógico (auditable).')) return;
+
+      // Feedback visual: atenuar la fila
+      const rows = document.querySelectorAll('#hBody tr');
+      let targetRow = null;
+      rows.forEach(tr => {
+        const editBtn = tr.querySelector(`[onclick="abrirEdit('${id}')"]`);
+        if (editBtn) { targetRow = tr; }
+      });
+      if (targetRow) {
+        targetRow.style.transition = 'all 0.3s ease';
+        targetRow.style.opacity = '0.3';
+      }
+
+      showLoader();
+      google.script.run
+        .withSuccessHandler(r => {
+          hideLoader();
+          if (r.success) {
+            showToast('Registro eliminado', 'success');
+            S.dashCache = null; // invalidar caché
+            loadH(); loadDash();
+          } else {
+            if (targetRow) targetRow.style.opacity = '1';
+            showToast(r.message, 'error');
+          }
+        })
+        .withFailureHandler(() => {
+          hideLoader();
+          if (targetRow) targetRow.style.opacity = '1';
+          showToast('Error al eliminar', 'error');
+        })
+        .ctrl_eliminarRegistro(id);
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    // UTILITIES
+    // ══════════════════════════════════════════════════════════════
+    function bEst(e) {
+      const m = { Pendiente: 'badge-warn', 'En Progreso': 'badge-info', Completado: 'badge-ok', Anulado: 'badge-mute' };
+      return `<span class="badge ${m[e] || 'badge-mute'}">${esc(e || '—')}</span>`;
+    }
+    function bPrio(p) {
+      const m = { Alta: 'badge-danger', Media: 'badge-warn', Baja: 'badge-ok' };
+      return `<span class="badge ${m[p] || 'badge-mute'}">${esc(p || '—')}</span>`;
+    }
+    function bEstPC(e) {
+      const m = { Activo: 'badge-ok', Mantenimiento: 'badge-warn', Baja: 'badge-danger' };
+      return `<span class="badge ${m[e] || 'badge-mute'}">${esc(e || '—')}</span>`;
+    }
+    function fDate(v) {
+      if (!v) return '—';
+      try { const d = new Date(v); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`; }
+      catch (e) { return String(v); }
+    }
+    function toID(v) {
+      if (!v) return '';
+      try { const d = new Date(v); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+      catch (e) { return ''; }
+    }
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function trunc(s, n) { return s.length > n ? s.substring(0, n) + '…' : s; }
+    function esc(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toastWrap'), t = document.createElement('div');
+      const ic = { success: '✅', error: '❌', info: 'ℹ️' };
+      t.className = `toast toast-${type}`;
+      t.innerHTML = `<span>${ic[type] || 'ℹ️'}</span><span>${esc(msg)}</span>`;
+      c.appendChild(t); setTimeout(() => t.remove(), 3800);
+    }
+    function showLoader() { document.getElementById('gLoader').style.display = 'flex'; }
+    function hideLoader() { document.getElementById('gLoader').style.display = 'none'; }
+  </script>

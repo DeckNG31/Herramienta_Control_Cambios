@@ -201,6 +201,60 @@ const HistorialService = (() => {
         totalPCs    : PCRepository.count(),
       };
     },
+    /**
+     * Devuelve un resumen de cambios agrupados por PC.
+     * Usado por el dashboard para el drill-down al hacer clic en las stats.
+     * @param {Object} [filtro] - Filtro flexible: { estado, prioridad, esteMes }
+     * @returns {Array<{pcId, pcNombre, area, total, pendientes, enProgreso, completados, altaPrioridad}>}
+     */
+    getResumenPorPC(filtro) {
+      const rows = HistorialRepository.getAll();
+      const c    = cfg.cols.historial;
+      const map  = {};
+      const f    = filtro || {};
+
+      // Calcular inicio del mes actual si se filtra por "esteMes"
+      let inicioMes = null;
+      if (f.esteMes) {
+        const hoy = new Date();
+        inicioMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+      }
+
+      rows.forEach(r => {
+        const pcId   = r[c.PC_ID] || 'Sin PC';
+        const estado = r[c.ESTADO] || 'Sin estado';
+        const prio   = r[c.PRIORIDAD] || 'Baja';
+
+        // Aplicar filtros
+        if (f.estado && estado !== f.estado) return;
+        if (f.prioridad && prio !== f.prioridad) return;
+        if (inicioMes) {
+          const fe = r[c.FECHA_EVENTO];
+          if (!fe || new Date(fe) < inicioMes) return;
+        }
+
+        if (!map[pcId]) {
+          map[pcId] = {
+            pcId,
+            pcNombre   : r[c.PC_NOMBRE] || pcId,
+            area       : r[c.AREA] || '—',
+            total      : 0,
+            pendientes : 0,
+            enProgreso : 0,
+            completados: 0,
+            altaPrioridad: 0,
+          };
+        }
+        const entry = map[pcId];
+        entry.total++;
+        if (estado === 'Pendiente')    entry.pendientes++;
+        if (estado === 'En Progreso')  entry.enProgreso++;
+        if (estado === 'Completado')   entry.completados++;
+        if (prio   === 'Alta')         entry.altaPrioridad++;
+      });
+
+      return Object.values(map).sort((a, b) => b.total - a.total);
+    },
   };
 })();
 
