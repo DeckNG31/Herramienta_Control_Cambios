@@ -6,7 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Control de PCs — IT</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <?!= include('webapp_styles') ?>
+  <link rel="stylesheet" href="/sweetalert2.min.css">
+  <script src="/sweetalert2.min.js"></script>
+  <link rel="stylesheet" href="/webapp_styles.css">
 </head>
 
 <body>
@@ -19,7 +21,7 @@
       <div class="sb-brand">
         <div class="sb-logo">🖥️</div>
         <div>
-          <div class="sb-name">Control de PCs</div>
+          <div class="sb-name">GLPI 2.0</div>
           <div class="sb-sub">IT Management</div>
         </div>
       </div>
@@ -37,8 +39,18 @@
         <button class="nav-item" data-view="equipos" onclick="navigate('equipos')">
           <span class="ni-icon">🖥️</span><span>Equipos</span>
         </button>
+        <button class="nav-item" data-view="glpi" onclick="navigate('glpi')">
+          <span class="ni-icon">🖨️</span><span>Impresoras (GLPI)</span>
+        </button>
         <button class="nav-item" data-view="nuevo" onclick="navigate('nuevo')">
           <span class="ni-icon">➕</span><span>Nuevo Registro</span>
+        </button>
+        <div class="sb-section" style="margin-top:12px">Conocimiento</div>
+        <button class="nav-item" data-view="wiki" onclick="navigate('wiki')">
+          <span class="ni-icon">📚</span><span>Wiki</span>
+        </button>
+        <button class="nav-item" data-view="noticias" onclick="navigate('noticias')">
+          <span class="ni-icon">📰</span><span>Noticias IT</span>
         </button>
       </nav>
 
@@ -117,6 +129,28 @@
             <div class="card-title">🕐 Actividad Reciente</div>
             <div class="table-wrap" id="dashRecent"></div>
           </div>
+
+          <!-- Tóners a Reponer -->
+          <div class="card">
+            <div class="card-title">💧 Tóners a Reponer (Stock 0)</div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tóner / Cartucho</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody id="dashTonersBody">
+                  <tr>
+                    <td colspan="2" class="loading-cell">
+                      <div class="spinner"></div> Cargando...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
 
         <!-- ──── HISTORIAL ──── -->
@@ -128,6 +162,12 @@
                 placeholder="🔍 Buscar en descripción, PC, notas..." oninput="debH()">
               <select id="h-pc" class="form-control">
                 <option value="">🖥️ Todos los PCs</option>
+              </select>
+              <select id="h-ubicacion" class="form-control">
+                <option value="">🏢 Ubicación</option>
+                <option value="Rosario">Rosario</option>
+                <option value="Santa Fe">Santa Fe</option>
+                <option value="Buenos Aires">Buenos Aires</option>
               </select>
               <select id="h-tipo" class="form-control">
                 <option value="">📋 Tipo de cambio</option>
@@ -198,15 +238,24 @@
         <div id="view-equipos" class="view">
           <div class="view-header">
             <h2 class="view-heading">Catálogo de Equipos</h2>
-            <button class="btn btn-primary" onclick="abrirPanelPC()">🖥️ + Registrar PC</button>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-secondary" onclick="syncGlpiComputers()" id="btnSyncGlpi">🔄 Sincronizar desde
+                GLPI</button>
+              <button class="btn btn-primary" onclick="abrirPanelPC()">🖥️ + Registrar PC</button>
+            </div>
           </div>
 
           <!-- FILTRO DE EQUIPOS — búsqueda por texto + área -->
           <div class="card filter-card">
             <div class="filter-row">
               <input type="text" id="eq-search" class="form-control search-ctl"
-                placeholder="🔍 Buscar por nombre, usuario, IP, serie, área..."
-                oninput="debEqSearch()">
+                placeholder="🔍 Buscar por nombre, usuario, IP, serie, área..." oninput="debEqSearch()">
+              <select id="eq-ubicacion" class="form-control" style="max-width:180px" onchange="applyEqFilter()">
+                <option value="">🏢 Todas las ubicaciones</option>
+                <option value="Rosario">Rosario</option>
+                <option value="Santa Fe">Santa Fe</option>
+                <option value="Buenos Aires">Buenos Aires</option>
+              </select>
               <select id="eq-estado" class="form-control" style="max-width:180px" onchange="applyEqFilter()">
                 <option value="">📌 Todos los estados</option>
                 <option value="Activo">✅ Activo</option>
@@ -229,7 +278,7 @@
                     <th>Tipo</th>
                     <th>Marca / Modelo</th>
                     <th>Usuario</th>
-                    <th>Área</th>
+                    <th>Ubicación</th>
                     <th>SO</th>
                     <th>Estado</th>
                     <th>Acciones</th>
@@ -257,9 +306,10 @@
               <div class="form-row form-row-3">
                 <div class="form-group fg-span2">
                   <label class="form-label">PC / Equipo <span class="req">*</span></label>
-                  <select id="n-pc" class="form-control" onchange="onNPC()" required>
-                    <option value="">— Seleccionar equipo —</option>
-                  </select>
+                  <input type="text" id="n-pc-input" list="pc-options" class="form-control"
+                    placeholder="- Buscar equipo -" oninput="onNPC()" required>
+                  <datalist id="pc-options"></datalist>
+                  <input type="hidden" id="n-pc">
                 </div>
                 <div class="form-group">
                   <label class="form-label">Fecha del Evento <span class="req">*</span></label>
@@ -339,9 +389,157 @@
           </div>
         </div>
 
+        <!-- ──── GLPI (IMPRESORAS Y TÓNERS) ──── -->
+        <div id="view-glpi" class="view">
+          <div class="view-header">
+            <h2 class="view-heading">🖨️ Impresoras y Tóners (GLPI)</h2>
+            <button class="btn btn-secondary" onclick="loadGlpi()">🔄 Actualizar Datos</button>
+          </div>
+
+          <div class="card">
+            <div class="card-title" style="cursor:pointer;" onclick="toggleTable('wrap-printers', this)">
+              🖨️ Impresoras <span style="float:right;">🔽</span>
+            </div>
+            <div class="table-wrap" id="wrap-printers">
+              <div class="filter-row" style="margin-bottom: 10px;">
+                <input type="text" id="glpi-printer-search" class="form-control" style="width: 100%; max-width: 400px;"
+                  placeholder="🔍 Buscar impresora por nombre o modelo..." onkeyup="filterGlpiPrinters()">
+                <select id="glpi-printer-ubicacion" class="form-control" style="max-width: 180px;"
+                  onchange="filterGlpiPrinters()">
+                  <option value="">🏢 Todas las ubicaciones</option>
+                  <option value="Rosario">Rosario</option>
+                  <option value="Santa Fe">Santa Fe</option>
+                  <option value="Buenos Aires">Buenos Aires</option>
+                </select>
+              </div>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Modelo</th>
+                    <th>Serial</th>
+                    <th>Ubicación</th>
+                    <th>Tóners Compatibles</th>
+                  </tr>
+                </thead>
+                <tbody id="glpiPrintersBody">
+                  <tr>
+                    <td colspan="6" class="loading-cell">
+                      <div class="spinner"></div> Cargando impresoras...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top: 20px;">
+            <div class="card-title" style="cursor:pointer;" onclick="toggleTable('wrap-toners', this)">
+              💧 Cartuchos / Tóners <span style="float:right;">🔽</span>
+            </div>
+            <div class="table-wrap" id="wrap-toners">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Ref Cartucho</th>
+                    <th>Stock (Nuevos)</th>
+                    <th>Ubicación</th>
+                  </tr>
+                </thead>
+                <tbody id="glpiTonersBody">
+                  <tr>
+                    <td colspan="4" class="loading-cell">
+                      <div class="spinner"></div> Cargando tóners...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ──── WIKI (BASE DE CONOCIMIENTO) ──── -->
+        <div id="view-wiki" class="view">
+          <div class="view-header">
+            <h2 class="view-heading">📚 Wiki / Base de Conocimiento</h2>
+            <button class="btn btn-primary" onclick="abrirEditWiki()">➕ Nuevo Artículo</button>
+          </div>
+
+          <div class="card filter-card">
+            <div class="filter-row">
+              <input type="text" id="wiki-search" class="form-control search-ctl"
+                placeholder="🔍 Buscar por título, contenido o palabras clave..." oninput="debWikiSearch()">
+              <select id="wiki-categoria" class="form-control" style="max-width:180px" onchange="applyWikiFilter()">
+                <option value="">📌 Todas las Categorías</option>
+                <option value="Fallas">Fallas</option>
+                <option value="Incidencias">Incidencias</option>
+                <option value="Documentación">Documentación</option>
+                <option value="Links">Links</option>
+                <option value="Otro">Otro</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="wiki-list" style="display: flex; flex-direction: column; gap: 15px; margin-top: 20px;">
+            <div class="loading-cell">
+              <div class="spinner"></div> Cargando base de conocimiento...
+            </div>
+          </div>
+        </div>
+
+        <!-- ──── NOTICIAS IT ──── -->
+        <div id="view-noticias" class="view">
+          <div class="view-header">
+            <h2 class="view-heading">📰 Portal de Noticias IT</h2>
+            <button class="btn btn-secondary" onclick="loadNoticias()">🔄 Actualizar</button>
+          </div>
+          <div id="noticias-list" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px; margin-top: 10px;">
+            <div class="loading-cell" style="grid-column: 1/-1"><div class="spinner"></div> Cargando noticias...</div>
+          </div>
+        </div>
+
       </div><!-- /content -->
     </div><!-- /main -->
   </div><!-- /app -->
+
+  <!-- ══════════════════════════════════════════════════
+     WIKI DRAWER
+══════════════════════════════════════════════════ -->
+  <div class="overlay" id="wikiOv" onclick="cerrarWiki()"></div>
+  <aside class="drawer" id="wikiDr" style="width: 500px;">
+    <div class="drawer-head">
+      <span class="drawer-title" id="wiki-drawer-title">📚 Nuevo Artículo Wiki</span>
+      <button class="drawer-x" onclick="cerrarWiki()">✕</button>
+    </div>
+    <div class="drawer-body">
+      <input type="hidden" id="wiki-id">
+      <div class="form-group"><label class="form-label">Título <span class="req">*</span></label>
+        <input type="text" id="wiki-titulo" class="form-control" placeholder="Ej: Solución a error de red 404">
+      </div>
+      <div class="form-group"><label class="form-label">Categoría <span class="req">*</span></label>
+        <select id="wiki-cat" class="form-control">
+          <option value="Fallas">Fallas</option>
+          <option value="Incidencias">Incidencias</option>
+          <option value="Documentación">Documentación</option>
+          <option value="Links">Links</option>
+          <option value="Otro">Otro</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Contenido <span class="req">*</span></label>
+        <textarea id="wiki-contenido" class="form-control" rows="8"
+          placeholder="Escribe el contenido detallado aquí..."></textarea>
+      </div>
+      <div class="form-group"><label class="form-label">Enlaces útiles (opcional)</label>
+        <textarea id="wiki-enlaces" class="form-control" rows="2" placeholder="http://..., https://..."></textarea>
+      </div>
+    </div>
+    <div class="drawer-foot">
+      <button class="btn btn-secondary" onclick="cerrarWiki()">Cancelar</button>
+      <button class="btn btn-primary" id="wikiSave" onclick="guardarWiki()">💾 Guardar Artículo</button>
+    </div>
+  </aside>
 
   <!-- ══════════════════════════════════════════════════
      EDIT DRAWER
@@ -440,7 +638,7 @@
     <div class="spinner-xl"></div>
   </div>
 
-  <?!= include('webapp_scripts') ?>
+  <script src="/webapp_scripts.js"></script>
 </body>
 
 </html>

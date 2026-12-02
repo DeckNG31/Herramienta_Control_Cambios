@@ -1,0 +1,91 @@
+.filterCard {
+  padding: 16px 20px;
+}
+
+.filterRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.filterRow :global(.form-control) {
+  flex: 1;
+  min-width: 140px;
+}
+
+.filterRow :global(.search-ctl) {
+  flex: 2;
+  min-width: 220px;
+}
+
+/* Stats Summary Row */
+.statsRow {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+}
+
+@media (max-width: 900px) {
+  .statsRow {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 500px) {
+  .statsRow {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.miniStat {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.miniStat:hover {
+  border-color: var(--primary);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.miniStatVal {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--t1);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.miniStatLbl {
+  font-size: 11px;
+  color: var(--t3);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+}
+
+.statOk .miniStatVal {
+  color: var(--ok);
+}
+
+.statInfo .miniStatVal {
+  color: var(--info);
+}
+
+.statWarn .miniStatVal {
+  color: var(--warn);
+}
+
+.statMute .miniStatVal {
+  color: var(--t3);
+}
+
+.statDanger .miniStatVal {
+  color: var(--danger);
+}

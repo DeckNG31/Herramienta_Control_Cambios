@@ -1,0 +1,9 @@
+.filterCard {
+  padding: 16px 20px;
+}
+
+.grid {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}

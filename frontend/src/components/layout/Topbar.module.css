@@ -1,0 +1,44 @@
+.topbar {
+  height: var(--topbar-h);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 28px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .03);
+}
+
+.hamburger {
+  display: none;
+  background: transparent;
+  border: none;
+  color: var(--t2);
+  padding: 4px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pageTitle {
+  font-size: 16px;
+  font-weight: 700;
+  flex: 1;
+  letter-spacing: -.3px;
+  color: var(--t1);
+}
+
+.topbarRight {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+@media (max-width: 768px) {
+  .topbar {
+    padding: 0 16px;
+  }
+  .hamburger {
+    display: block;
+  }
+}

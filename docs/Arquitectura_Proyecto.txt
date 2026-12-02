@@ -1,0 +1,63 @@
+DOCUMENTACIÓN DE ARQUITECTURA: GESTIÓN DE PCs
+=============================================
+Este documento describe la estructura técnica del proyecto de Gestión de PCs desarrollado sobre Google Apps Script (GAS) y Google Sheets.
+
+1. ARQUITECTURA GENERAL Y PATRONES APLICADOS
+---------------------------------------------
+El proyecto sigue un diseño modular inspirado en varios patrones de arquitectura modernos, adaptados a las limitaciones y bondades de Google Apps Script:
+
+- **Modelo-Vista-Controlador (MVC)**: Separación clara entre los datos (Sheets/Repository), la lógica de negocio (Services), la interfaz entre backend y frontend (Controllers) y la presentación (webapp.html).
+- **Single Page Application (SPA)**: El frontend carga una sola vez y la navegación entre vistas (Dashboard, Historial, Equipos) se maneja por JavaScript (ocultando y mostrando `divs`), dando una experiencia de usuario rápida y fluida sin recargas.
+- **Repository Pattern**: Centraliza el acceso y la manipulación de los datos crudos de Google Sheets (leer, añadir, borrar, modificar) en `02_Repository.gs`. Aislando esta capa, si en un futuro la base de datos cambia, el resto del código queda intacto.
+- **Caching**: Se implementan cachés tanto en Backend (`executionCache` en 02_Repository.gs) para no consultar Sheets demasiadas veces en la misma ejecución, como en Frontend (variables globales `S.dashCache`, `S.eqCache`, `S.hCache` en webapp_scripts.html) para respuestas inmediatas de la interfaz de usuario.
+- **Patrón de Frontera (Error Boundary)**: Todos los métodos en el controlador están envueltos en la función `_safe` (en 04_Controllers.gs). Esto atrapa cualquier error interno y le devuelve al frontend un objeto seguro `{ success: false, message: "..." }` evitando que la aplicación rompa inesperadamente.
+- **Componentización Frontend**: Todo el código de UI que antes era un solo archivo masivo, ahora se estructura dividiendo HTML, CSS y JS, unidos luego mediante una función especial de "includes".
+
+2. DESCRIPCIÓN DE LOS ARCHIVOS
+---------------------------------------------
+
+### BACKEND (Archivos .gs)
+
+*   **00_Config.gs**: 
+    Es el núcleo de configuración de la app. Guarda constantes, IDs de hoja, parámetros globales y, más importante, el índice de las columnas de Sheets. Si alguna vez añades una columna o cambias el orden, solo modificas la configuración aquí.
+
+*   **01_Models.gs**: 
+    Actúa como mapeador de datos. Transforma los "arrays" crudos de Google Sheets en objetos de JavaScript con nombre (`{ pcId, tipo, estado... }`) para que sea fácil trabajar con ellos y viceversa (prepara datos de objetos a arrays para guardar).
+
+*   **02_Repository.gs**: 
+    La capa de conexión a la base de datos (Google Sheets). Aquí están las funciones que abren la hoja de cálculo, obtienen los datos, editan y eliminan filas. Usa un caché de ejecución local (`executionCache`) para ser extremadamente rápido si requiere leer datos múltiples veces en una misma acción.
+
+*   **03_Services.gs**: 
+    La capa de lógica de negocio. Usa los Repositorios para obtener la información bruta y luego aplica la inteligencia de la app: calcula estadísticas del Dashboard, filtra por fechas y estados, maneja la paginación de búsquedas, valida reglas de negocio (ej. que un equipo no esté duplicado) antes de intentar guardarlo.
+
+*   **04_Controllers.gs**: 
+    Los controladores son el puente oficial de comunicación con la interfaz de usuario (el Frontend). El HTML llama a estas funciones a través de `google.script.run`. Solo reciben la orden, validan lo básico y delegan el trabajo duro a la capa de "Services". Devuelven respuestas siempre formateadas como `{ success: true/false, data, message }`.
+
+*   **05_UI.gs**: 
+    Contiene utilidades y la función `include()`. Esta función permite cargar y evaluar archivos HTML dentro de otros archivos HTML (similar a PHP `include`), permitiendo separar CSS y JS.
+
+*   **07_WebApp.gs**: 
+    Punto de entrada de la aplicación web. Expone la función nativa `doGet(e)` que se dispara al abrir la URL del proyecto. Carga el archivo principal `webapp.html` y se encarga de enviarlo al navegador del usuario final.
+
+
+### FRONTEND (Archivos .html)
+
+*   **webapp.html (La Plantilla Base o "Shell")**: 
+    Es el cascarón de la interfaz. Define el layout de la app (el menú lateral, la barra superior y los contenedores de las diferentes vistas "views"). Aquí es donde se usa la función `<?!= include('webapp_styles') ?>` para traer las hojas de estilo y `<?!= include('webapp_scripts') ?>` para la interactividad.
+
+*   **webapp_styles.html**: 
+    Contiene todo el código CSS de diseño. Usa variables nativas de CSS (ej. `--bg2`, `--accent`) en `:root` para tener un sistema de diseño cohesionado, facilita un futuro "modo oscuro/claro" y maneja el diseño "responsivo" para dispositivos móviles.
+
+*   **webapp_scripts.html**: 
+    Contiene toda la inteligencia (JavaScript) que corre en el navegador del usuario. Maneja la variable de Estado (`const S = {}`), la función de navegación (mostrar/esconder las partes de la SPA), los debounce de las barras de búsqueda y todos los conectores asíncronos con `google.script.run.withSuccessHandler...` para traer datos en el fondo (Ajax-like pattern) de manera rápida y sin refrescar la página.
+
+3. FLUJO DE TRABAJO TÍPICO (Ejemplo de búsqueda de Equipos)
+---------------------------------------------
+1. El usuario teclea en el buscador de la UI.
+2. `webapp_scripts.html` espera 200ms (debounce) y filtra los resultados almacenados en su caché en memoria rápida (`S.eqCache`). Muestra los resultados en tabla al instante, sin contactar a Google en absoluto.
+3. Al dar alta un nuevo Equipo, `webapp_scripts.html` compila un objeto y llama a `ctrl_registrarPC` en `04_Controllers.gs`.
+4. El Controller delega en `03_Services.gs` (`PCService.registrarPC()`).
+5. El Service valida que no falten datos clave, luego llama a `02_Repository.gs` (`PCRepository.create()`).
+6. El Repository abre Sheets, busca la última fila y escribe un arreglo (transformado primero por `01_Models.gs`). Devuelve éxito.
+7. El Controller retorna `{success:true}` a `webapp_scripts.html`.
+8. El Frontend vacía el caché `S.eqCache = null` y manda llamar los equipos nuevos para refrescar la tabla en pantalla.
